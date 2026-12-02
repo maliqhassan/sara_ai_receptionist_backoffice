@@ -1,0 +1,6 @@
+__pycache__/
+*.pyc
+data/
+.env
+ui/node_modules/
+ui/tsconfig.tsbuildinfo

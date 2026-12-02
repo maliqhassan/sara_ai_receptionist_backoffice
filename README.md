@@ -1,0 +1,104 @@
+# Sara back office
+
+Where the Sara team runs the business: enquiries from the website, customers (clinics), their set-up,
+routing numbers, and the technical work on the Sara platform. Team only.
+
+| Project | What it is | Who uses it |
+|---|---|---|
+| `sara_ai_receptionist_home` | public website + "Book a demo" form | anyone |
+| **this repo** | enquiries, customers, routing numbers, clinic set-up | the Sara team |
+| `ai_receptionist` | Sara herself + the clinic dashboard (all patient data) | clinics |
+
+```
+website form ──POST /api/public/enquiries──▶ back office ──provisioning API (secret key)──▶ Sara platform
+```
+
+**No patient data comes here.** The Sara platform only sends counts (calls, bookings, messages waiting) and
+settings, never names, numbers, messages or transcripts. That keeps patient data on the UK Sara server.
+
+## What's in it
+
+- **Overview:** enquiries waiting for a reply (red after a day), clinics that need you, clinics being set up,
+  and live clinics' calls this week.
+- **Enquiries:** every website form submission. Mark contacted / demo booked / lost, add notes, and press
+  **"They're signing up: make a customer"** when they say yes.
+- **Customers:** each clinic's status (onboarding, testing, live, paused, ended) and a nine-step set-up checklist.
+  Six steps tick themselves from the platform; you tick the other three. On a customer's page:
+  - **Set up on Sara:** creates the clinic on the platform (settings file + phone extension).
+  - **It's already on Sara: link it:** for clinics that were on Sara before the back office existed.
+  - **Phone:** assign a routing number (the platform then routes it to that clinic) and choose how calls arrive.
+  - **Test booking system:** reads today's diary from the clinic's booking system, as Sara would.
+  - **Clinic dashboard logins:** create, reset or remove the clinic team's logins. Passwords are shown once and
+    never stored here.
+- **Routing numbers:** the UK numbers you buy from your phone provider, free or assigned.
+- **Settings:** team logins, the platform connection, and what to set on the website.
+
+## Run it
+
+Python 3.11+ (and Node.js 20+ only if you change the screens).
+
+```
+pip install -r requirements.txt
+python tools/set_password.py yourname      # your login (once)
+cp .env.example .env                       # fill it in, then load it into the environment
+python -m backoffice.server                # http://localhost:8070
+```
+
+On Windows PowerShell, set the variables like `$env:SARA_PLATFORM_URL = "http://localhost:8080"`.
+
+Connecting the pieces:
+1. Make one long random key: `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
+2. Sara platform: set `SARA_PROVISION_KEY` to it and restart `dashboard.py`.
+3. Back office: set `SARA_PROVISION_KEY` to the same value and `SARA_PLATFORM_URL` to the platform's address.
+   Settings should then say "Connected".
+4. Website: set `PUBLIC_ENQUIRY_URL` to `https://<back office address>/api/public/enquiries`.
+   Back office: set `BACKOFFICE_WEBSITE_ORIGINS` to the website's address.
+
+Online, run it behind HTTPS (e.g. Caddy or nginx) with `--host 0.0.0.0` only behind that proxy, and switch the
+login cookie to `secure=True` in `backoffice/auth.py`.
+
+## Tests
+
+```
+python tests/test_backoffice.py ../ai_receptionist     # 40 checks, against a real copy of the Sara platform
+```
+
+The platform is copied to a temporary folder, so test clinics never touch the real one.
+
+## Security
+
+- **Team logins:** passwords are hashed (PBKDF2, 12+ characters). A signed HttpOnly, SameSite=Strict cookie
+  lasts 8 hours. Five wrong passwords means a 5-minute wait.
+- **Changes:** they need the `X-Backoffice` header, so a form on another website can't make them.
+- **The website's form:** only the websites in `BACKOFFICE_WEBSITE_ORIGINS` can send enquiries (CORS).
+  - Size and format checks on every field, and consent is required.
+  - A hidden bot trap: people never fill it in.
+  - At most 5 enquiries per hour from one address and 300 a day in total. Addresses are only held in memory,
+    hashed, never stored.
+- **The provisioning key:** it never reaches the browser. Only this server uses it.
+- **Old enquiries:** those that never became customers are deleted 24 months after the last activity, as the
+  website's privacy notice says.
+
+## Where things are
+
+```
+backoffice/server.py      app, security headers, serves the screens
+backoffice/auth.py        team logins
+backoffice/enquiries.py   the public enquiry endpoint + working through enquiries
+backoffice/customers.py   customers, set-up checklist, actions on the Sara platform
+backoffice/numbers.py     routing numbers
+backoffice/platform.py    the client for the Sara platform's provisioning API
+backoffice/overview.py    Overview + Settings pages
+backoffice/db.py          the SQLite database (data/backoffice.db)
+ui/                       React 19 + TypeScript + Vite screens; ui/dist is the built copy (in git)
+```
+
+Change the screens: `cd ui && npm install && npm run dev` (http://localhost:5173, API on :8070), then
+`npm run build` and commit `ui/dist`.
+
+## Not built yet
+
+- **Email alert for new enquiries:** this needs an email account to send from.
+- **Billing:** plans, invoices, payments.
+- **Restarting the phone system after a number change:** for now, restart Sara's phone container.
+- **Several Sara platforms:** this connects to one for now.

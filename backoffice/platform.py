@@ -1,0 +1,82 @@
+"""
+Talks to the Sara platform's provisioning API (provision_api.py in the ai_receptionist repo).
+
+    SARA_PLATFORM_URL   e.g. https://sara.yourdomain.co.uk   (the server running Sara + the clinic dashboard)
+    SARA_PROVISION_KEY  the same long random secret that's set on the platform
+
+Only counts and settings come back from the platform - never patient data.
+"""
+import os
+
+import httpx
+from fastapi import HTTPException
+
+
+def configured():
+    return bool(os.getenv("SARA_PLATFORM_URL") and os.getenv("SARA_PROVISION_KEY"))
+
+
+def base_url():
+    return (os.getenv("SARA_PLATFORM_URL") or "").rstrip("/")
+
+
+def call(method, path, json=None, timeout=15):
+    if not configured():
+        raise HTTPException(503, "The Sara platform isn't connected yet (see Settings)")
+    try:
+        r = httpx.request(method, f"{base_url()}/api/provision{path}", json=json, timeout=timeout,
+                          headers={"Authorization": f"Bearer {os.getenv('SARA_PROVISION_KEY')}"})
+    except httpx.HTTPError as ex:
+        raise HTTPException(502, f"Couldn't reach the Sara platform: {type(ex).__name__}")
+    if r.status_code in (401, 404) and path == "/clinics":
+        raise HTTPException(502, "The Sara platform refused the provisioning key (check it matches on both sides)")
+    if r.status_code >= 400:
+        try:
+            detail = r.json().get("detail", r.text)
+        except ValueError:
+            detail = r.text[:200]
+        raise HTTPException(r.status_code if r.status_code < 500 else 502, f"Sara platform: {detail}")
+    return r.json()
+
+
+def clinics():
+    return call("GET", "/clinics")
+
+
+def clinic(clinic_id):
+    return call("GET", f"/clinics/{clinic_id}")
+
+
+def create_clinic(**fields):
+    return call("POST", "/clinics", fields)
+
+
+def update_settings(clinic_id, **fields):
+    return call("PATCH", f"/clinics/{clinic_id}/settings", fields)
+
+
+def add_login(clinic_id, username):
+    return call("POST", f"/clinics/{clinic_id}/logins", {"username": username})
+
+
+def reset_login(clinic_id, username):
+    return call("POST", f"/clinics/{clinic_id}/logins/{username}/reset")
+
+
+def remove_login(clinic_id, username):
+    return call("DELETE", f"/clinics/{clinic_id}/logins/{username}")
+
+
+def test_booking(clinic_id):
+    return call("POST", f"/clinics/{clinic_id}/test-booking", timeout=60)
+
+
+def status():
+    """For the Settings page: is the platform there, and does it accept our key?"""
+    if not configured():
+        return {"connected": False, "url": base_url() or None, "message": "Not set up"}
+    try:
+        n = len(clinics())
+        return {"connected": True, "url": base_url(), "message": f"Connected: {n} clinic{'s' if n != 1 else ''}"}
+    except HTTPException as ex:
+        return {"connected": False, "url": base_url(), "message": ex.detail}
