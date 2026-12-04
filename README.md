@@ -1,12 +1,12 @@
 # Iris back office
 
-Where the Iris team runs the business: enquiries from the website, customers (clinics), their set-up,
+Where the Larkspur team runs the business: enquiries from the website, customers (clinics), their set-up,
 routing numbers, and the technical work on the Iris platform. Team only.
 
 | Project | What it is | Who uses it |
 |---|---|---|
 | `sara_ai_receptionist_home` | public website + "Book a demo" form | anyone |
-| **this repo** | enquiries, customers, routing numbers, clinic set-up | the Iris team |
+| **this repo** | enquiries, customers, routing numbers, clinic set-up | the Larkspur team |
 | `ai_receptionist` | Iris herself + the clinic dashboard (all patient data) | clinics |
 
 ```
