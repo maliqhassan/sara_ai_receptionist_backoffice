@@ -54,13 +54,20 @@ Connecting the pieces:
 4. Website: set `NEXT_PUBLIC_ENQUIRY_URL` to `https://<back office address>/api/public/enquiries`.
    Back office: set `BACKOFFICE_WEBSITE_ORIGINS` to the website's address.
 
-Online, run it behind HTTPS (e.g. Caddy or nginx) with `--host 0.0.0.0` only behind that proxy, and switch the
-login cookie to `secure=True` in `backoffice/auth.py`.
+The first time you sign in, the back office asks you to set up **two-step login**: scan a QR code with an
+authenticator app (Google or Microsoft Authenticator) and save the ten backup codes. Every sign-in after that
+needs your password and the 6-digit code. Lost phone and backup codes: `python tools/reset_two_step.py yourname`
+on the server.
+
+Online, run it behind HTTPS (e.g. Caddy or nginx on the same machine) with `--host 0.0.0.0` only behind that
+proxy, and set `BACKOFFICE_COOKIE_SECURE=1`. The proxy must add the visitor's address to the end of
+`X-Forwarded-For` (Caddy does by default; nginx: `$proxy_add_x_forwarded_for`), so the enquiry limit counts each
+visitor rather than everyone as one.
 
 ## Tests
 
 ```
-python tests/test_backoffice.py ../ai_receptionist     # 40 checks, against a real copy of the Iris platform
+python tests/test_backoffice.py ../ai_receptionist     # 52 checks, against a real copy of the Iris platform
 ```
 
 The platform is copied to a temporary folder, so test clinics never touch the real one.
@@ -68,13 +75,17 @@ The platform is copied to a temporary folder, so test clinics never touch the re
 ## Security
 
 - **Team logins:** passwords are hashed (PBKDF2, 12+ characters). A signed HttpOnly, SameSite=Strict cookie
-  lasts 8 hours. Five wrong passwords means a 5-minute wait.
+  lasts 8 hours (HTTPS-only when `BACKOFFICE_COOKIE_SECURE=1`). Five wrong passwords means a wait that doubles
+  each time; one address trying many usernames is slowed too. A new password signs out every device.
+- **Two-step login is required** (authenticator app + backup codes): a back office login can reset a clinic's
+  portal password, so it could reach patient data. `BACKOFFICE_TWO_STEP=optional` is only for a laptop test copy.
 - **Changes:** they need the `X-Backoffice` header, so a form on another website can't make them.
 - **The website's form:** only the websites in `BACKOFFICE_WEBSITE_ORIGINS` can send enquiries (CORS).
   - Size and format checks on every field, and consent is required.
   - A hidden bot trap: people never fill it in.
   - At most 5 enquiries per hour from one address and 300 a day in total. Addresses are only held in memory,
-    hashed, never stored.
+    hashed, never stored. Behind the proxy, `X-Forwarded-For` is believed only from `BACKOFFICE_TRUSTED_PROXIES`
+    (default this machine), and only its last entry, so a visitor can't fake their address.
 - **The provisioning key:** it never reaches the browser. Only this server uses it.
 - **Old enquiries:** those that never became customers are deleted 24 months after the last activity, as the
   website's privacy notice says.
