@@ -57,3 +57,25 @@ export const IconClose = (p: P) => (
 export const IconBack = (p: P) => (
   <Svg {...p}><path d="M10 3 5 8l5 5" /></Svg>
 );
+export const IconSidebar = (p: P) => (
+  <Svg {...p}><rect x="1.8" y="2.5" width="12.4" height="11" rx="2" /><path d="M6 2.5v11" /></Svg>
+);
+export const IconChevronsLeft = (p: P) => (
+  <Svg {...p}><path d="m8 4-4 4 4 4M12.5 4l-4 4 4 4" /></Svg>
+);
+export const IconLogout = (p: P) => (
+  <Svg {...p}><path d="M6 2.5H3.5a1 1 0 0 0-1 1v9a1 1 0 0 0 1 1H6" /><path d="M10.5 11 13.5 8l-3-3M13.5 8H6" /></Svg>
+);
+export const IconMenu = (p: P) => (
+  <Svg {...p}><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" /></Svg>
+);
+
+/** The Larkspur voice mark (same as the website's logo). */
+export const Mark = ({ size = 32 }: { size?: number }) => (
+  <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
+    <rect width="32" height="32" rx="8" fill="#ffffff" />
+    <rect x="7" y="10" width="3.2" height="12" rx="1.6" fill="#3ed598" />
+    <rect x="14.4" y="6" width="3.2" height="20" rx="1.6" fill="#17163a" />
+    <rect x="21.8" y="11.5" width="3.2" height="9" rx="1.6" fill="#3ed598" />
+  </svg>
+);
