@@ -1,9 +1,15 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState, type FormEvent } from "react";
-import { api } from "../api";
+import { api, type Me } from "../api";
+import { TwoStep } from "../components/TwoStep";
 import { Failed, Loading, PageTop, useAction } from "../components/bits";
 
-export function Settings() {
+export function Settings({ me }: { me: Me }) {
+  if (me.twoStepNeeded) return (<><PageTop title="Set up two-step login" /><div className="detail"><div><TwoStep me={me} /></div></div></>);
+  return <SettingsPage me={me} />;
+}
+
+function SettingsPage({ me }: { me: Me }) {
   const q = useQuery({ queryKey: ["settings"], queryFn: api.settings });
   const [f, setF] = useState({ username: "", password: "" });
   const [add, busy] = useAction(api.addTeam, { done: "Login created", refresh: [["settings"]],
@@ -23,13 +29,13 @@ export function Settings() {
       <div className="detail">
         <div>
           <section className="panel">
-            <h2>Sara platform<span className={`aside ${s.platform.connected ? "ok-text" : "issue"}`}>{s.platform.message}</span></h2>
+            <h2>Iris platform<span className={`aside ${s.platform.connected ? "ok-text" : "issue"}`}>{s.platform.message}</span></h2>
             <dl className="kv">
               <dt>Address</dt><dd>{s.platform.url ?? "Not set"}</dd>
             </dl>
             <p className="sub">Set on the server that runs the back office (in its <code>.env</code> file):
               <code>SARA_PLATFORM_URL</code> and <code>SARA_PROVISION_KEY</code>. The key must be the same long random
-              secret that's set on the Sara platform.</p>
+              secret that's set on the Iris platform.</p>
           </section>
           <section className="panel">
             <h2>Website enquiry form</h2>
@@ -39,11 +45,12 @@ export function Settings() {
               <dd>{s.website.allowedOrigins.length ? s.website.allowedOrigins.map((o) => <div key={o}><code>{o}</code></div>)
                    : <span className="issue">None: the website can't send enquiries yet</span>}</dd>
             </dl>
-            <p className="sub">On the website, set <code>PUBLIC_ENQUIRY_URL</code> to the enquiry address above (with the back
+            <p className="sub">On the website, set <code>NEXT_PUBLIC_ENQUIRY_URL</code> to the enquiry address above (with the back
               office's public HTTPS address). Here, set <code>BACKOFFICE_WEBSITE_ORIGINS</code> to the website's address.</p>
           </section>
         </div>
         <div>
+          <TwoStep me={me} />
           <section className="panel">
             <h2>Team logins</h2>
             <ul className="list" style={{ borderTop: 0 }}>

@@ -72,6 +72,10 @@ export interface Settings {
   me: string;
 }
 
+export interface Me { name: string; twoStep: boolean; twoStepNeeded: boolean; backupLeft?: number }
+export type LoginResult = Me | { needsCode: true; ticket: string };
+export interface TwoStepStatus { on: boolean; required: boolean; backupLeft: number; since: number | null }
+
 export class ApiError extends Error {
   constructor(public status: number, message: string) { super(message); }
 }
@@ -94,8 +98,14 @@ const send = <T,>(method: string, path: string, body?: unknown) =>
   request<T>(path, { method, body: body === undefined ? undefined : JSON.stringify(body) });
 
 export const api = {
-  me: () => request<{ name: string }>("/me"),
-  login: (username: string, password: string) => send<{ name: string }>("POST", "/login", { username, password }),
+  me: () => request<Me>("/me"),
+  login: (username: string, password: string) => send<LoginResult>("POST", "/login", { username, password }),
+  loginCode: (ticket: string, code: string) => send<Me>("POST", "/login/code", { ticket, code }),
+  twoStep: () => request<TwoStepStatus>("/two-step"),
+  twoStepStart: (password: string) => send<{ key: string; uri: string; qr: string | null }>("POST", "/two-step/start", { password }),
+  twoStepConfirm: (code: string) => send<{ ok: true; backupCodes: string[] }>("POST", "/two-step/confirm", { code }),
+  twoStepBackup: (password: string, code: string) =>
+    send<{ ok: true; backupCodes: string[] }>("POST", "/two-step/backup-codes", { password, code }),
   logout: () => send("POST", "/logout"),
   overview: () => request<Overview>("/overview"),
 

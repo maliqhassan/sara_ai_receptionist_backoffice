@@ -1,5 +1,5 @@
 """
-Back office API, end to end against a real Sara platform.
+Back office API, end to end against a real Iris platform.
 
     python tests/test_backoffice.py /path/to/ai_receptionist
 
@@ -32,7 +32,7 @@ def free_port():
 
 
 def start_platform():
-    """A copy of the Sara platform, with its own data folder and the provisioning key set."""
+    """A copy of the Iris platform, with its own data folder and the provisioning key set."""
     dest = TMP / "platform"
     files = subprocess.run(["git", "ls-files"], cwd=PLATFORM_SRC, capture_output=True, text=True).stdout.split()
     for f in files:
@@ -53,7 +53,7 @@ def start_platform():
         except httpx.HTTPError:
             time.sleep(0.25)
     proc.kill()
-    raise SystemExit("The Sara platform didn't start")
+    raise SystemExit("The Iris platform didn't start")
 
 
 def main():
@@ -105,6 +105,46 @@ def main():
         r = team.post("/api/login", json={"username": "owner", "password": "owner-password-123"}, headers=H)
         ok(r.status_code == 200 and "httponly" in r.headers.get("set-cookie", "").lower(), "sign in")
 
+        # ---- two-step login: required before anything else
+        from backoffice import two_step
+        ok(r.json().get("twoStepNeeded") is True and team.get("/api/enquiries").status_code == 403,
+           "two-step login must be set up before the back office opens")
+        ok(team.post("/api/two-step/start", json={"password": "wrong-password-xx"}, headers=H).status_code == 400,
+           "setting up two-step needs the password")
+        st = team.post("/api/two-step/start", json={"password": "owner-password-123"}, headers=H).json()
+        secret = st["key"].replace(" ", "")
+        ok(st["qr"].startswith("<svg") and st["uri"].startswith("otpauth://"), "QR code drawn by our own server")
+        now_step = int(time.time() // 30)
+        r = team.post("/api/two-step/confirm", json={"code": two_step.code_at(secret, now_step)}, headers=H)
+        backup = r.json().get("backupCodes", [])
+        ok(r.status_code == 200 and len(backup) == 10 and team.get("/api/enquiries").status_code == 200,
+           "two-step on: ten backup codes, back office open")
+        other = TestClient(app)
+        r = other.post("/api/login", json={"username": "owner", "password": "owner-password-123"}, headers=H)
+        ok(r.json().get("needsCode") and "set-cookie" not in r.headers and other.get("/api/me").status_code == 401,
+           "password alone no longer signs in")
+        ticket = r.json()["ticket"]
+        ok(other.post("/api/login/code", json={"ticket": ticket, "code": "000000"}, headers=H).status_code == 401,
+           "wrong code refused")
+        ok(other.post("/api/login/code", json={"ticket": ticket, "code": two_step.code_at(secret, now_step)},
+                      headers=H).status_code == 401, "the code used to switch it on can't be used again")
+        r = other.post("/api/login/code", json={"ticket": ticket, "code": backup[0]}, headers=H)
+        ok(r.status_code == 200 and r.json().get("backupLeft") == 9 and other.get("/api/me").status_code == 200,
+           "a backup code works once")
+        ok(other.post("/api/login/code", json={"ticket": ticket, "code": backup[0]}, headers=H).status_code == 401,
+           "...and not twice")
+        ok(TestClient(app).post("/api/login", json={"username": "nobody-here", "password": "x" * 12},
+                                headers=H).status_code == 401, "unknown username: same answer as a wrong password")
+        save_user("owner", "owner-password-456")
+        ok(other.get("/api/me").status_code == 401, "a new password signs out every device")
+        save_user("owner", "owner-password-123")
+        r = team.post("/api/login", json={"username": "owner", "password": "owner-password-123"}, headers=H)
+        team.post("/api/login/code", json={"ticket": r.json()["ticket"], "code": backup[1]}, headers=H)
+        from backoffice.auth import client_ip
+        fake = type("R", (), {"client": type("C", (), {"host": "203.0.113.9"})(),
+                              "headers": {"x-forwarded-for": "1.1.1.1"}})()
+        ok(client_ip(fake) == "203.0.113.9", "a visitor can't fake their address with X-Forwarded-For")
+
         # ---- enquiries
         lst = team.get("/api/enquiries").json()
         ok(not any(e["name"] == "Bot" for e in lst), "bot trap: nothing kept")
@@ -119,7 +159,7 @@ def main():
         ok(r.status_code == 201 and team.get(f"/api/enquiries/{eid}").json()["status"] == "won", "convert to customer")
         ok(team.post(f"/api/enquiries/{eid}/convert", headers=H).status_code == 409, "can't convert twice")
 
-        # ---- customer set-up on the Sara platform
+        # ---- customer set-up on the Iris platform
         c = team.get(f"/api/customers/{cid}").json()
         ok(c["contact"]["email"] == "priya@example.co.uk" and c["setup"]["done"] == 0, "customer from the enquiry")
         ok(team.post(f"/api/customers/{cid}/platform/create", headers=H).status_code == 400, "needs the doctor's name first")
@@ -128,9 +168,9 @@ def main():
         r = team.post(f"/api/customers/{cid}/platform/create", headers=H)
         clinic_id = r.json().get("platformClinicId")
         ok(r.status_code == 200 and clinic_id == "willow_lane_skin_clinic"
-           and (platform_dir / "clinics" / f"{clinic_id}.py").exists(), "set up on Sara (clinic file made on the platform)")
+           and (platform_dir / "clinics" / f"{clinic_id}.py").exists(), "set up on Iris (clinic file made on the platform)")
         c = r.json()
-        ok(next(i for i in c["checklist"] if i["key"] == "on_sara")["done"], "checklist: set up on Sara ticked automatically")
+        ok(next(i for i in c["checklist"] if i["key"] == "on_sara")["done"], "checklist: set up on Iris ticked automatically")
 
         r = team.post("/api/numbers", json={"number": "020 3916 5407", "provider": "Test SIP", "monthlyCost": "£1"}, headers=H)
         ok(r.status_code == 201 and r.json()["number"] == "+442039165407", "add a routing number (stored as +44)")
@@ -174,7 +214,7 @@ def main():
            "existing platform clinics offered for linking (not the hidden demo clinic)")
         cid2 = team.post("/api/customers", json={"name": "Dr Maham Khan Dermatology"}, headers=H).json()["customerId"]
         ok(team.post(f"/api/customers/{cid2}/platform/link", json={"clinicId": "dr_maham_khan"}, headers=H).status_code == 200,
-           "link the pilot clinic that was already on Sara")
+           "link the pilot clinic that was already on Iris")
         ov = team.get("/api/overview").json()
         ok(ov["enquiries"]["new"] >= 1 and ov["customers"]["live"] == 1 and ov["platform"]["reachable"], "overview")
         s = team.get("/api/settings").json()

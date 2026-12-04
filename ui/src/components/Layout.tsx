@@ -29,11 +29,11 @@ function Item({ to, icon, label, count, countLabel, end }:
   );
 }
 
-export function Layout({ me }: { me: string }) {
+export function Layout({ me, setupOnly = false }: { me: string; setupOnly?: boolean }) {
   const qc = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
-  const enquiries = useQuery({ queryKey: ["enquiries"], queryFn: api.enquiries });
+  const enquiries = useQuery({ queryKey: ["enquiries"], queryFn: api.enquiries, enabled: !setupOnly });
   const fresh = enquiries.data?.filter((e) => e.status === "new").length ?? 0;
   const [collapsed, setCollapsed] = useState(() => {
     try { return localStorage.getItem(STORE) === "collapsed"; } catch { return false; }
@@ -71,12 +71,12 @@ export function Layout({ me }: { me: string }) {
   return (
     <div className={`shell${collapsed ? " collapsed" : ""}${drawer ? " drawer-open" : ""}`}>
       <aside className="side" id="sidebar" aria-label="Main">
-        <Link to="/" className="brand" data-tip="Sara back office">
+        <Link to="/" className="brand" data-tip="Iris back office">
           <Mark size={34} />
-          <span className="label">Sara<small>by Larkspur · Back office</small></span>
+          <span className="label">Iris<small>by Larkspur · Back office</small></span>
         </Link>
 
-        <nav className="side-nav" aria-label="Pages">
+        {!setupOnly && <nav className="side-nav" aria-label="Pages">
           <div className="group"><span className="label">Business</span></div>
           <Item to="/" end icon={<IconToday size={18} />} label="Overview" />
           <Item to="/enquiries" icon={<IconInbox size={18} />} label="Enquiries" count={fresh} countLabel={`${fresh} new`} />
@@ -84,7 +84,7 @@ export function Layout({ me }: { me: string }) {
           <Item to="/numbers" icon={<IconPhone size={18} />} label="Routing numbers" />
           <div className="group"><span className="label">Admin</span></div>
           <Item to="/settings" icon={<IconWrench size={18} />} label="Settings" />
-        </nav>
+        </nav>}
 
         <div className="side-foot">
           <button type="button" className="nav-item" onClick={signOut} data-tip="Sign out">

@@ -1,7 +1,7 @@
 """
-Talks to the Sara platform's provisioning API (provision_api.py in the ai_receptionist repo).
+Talks to the Iris platform's provisioning API (provision_api.py in the ai_receptionist repo).
 
-    SARA_PLATFORM_URL   e.g. https://sara.yourdomain.co.uk   (the server running Sara + the clinic dashboard)
+    SARA_PLATFORM_URL   e.g. https://sara.yourdomain.co.uk   (the server running Iris + the clinic dashboard)
     SARA_PROVISION_KEY  the same long random secret that's set on the platform
 
 Only counts and settings come back from the platform - never patient data.
@@ -22,20 +22,20 @@ def base_url():
 
 def call(method, path, json=None, timeout=15):
     if not configured():
-        raise HTTPException(503, "The Sara platform isn't connected yet (see Settings)")
+        raise HTTPException(503, "The Iris platform isn't connected yet (see Settings)")
     try:
         r = httpx.request(method, f"{base_url()}/api/provision{path}", json=json, timeout=timeout,
                           headers={"Authorization": f"Bearer {os.getenv('SARA_PROVISION_KEY')}"})
     except httpx.HTTPError as ex:
-        raise HTTPException(502, f"Couldn't reach the Sara platform: {type(ex).__name__}")
+        raise HTTPException(502, f"Couldn't reach the Iris platform: {type(ex).__name__}")
     if r.status_code in (401, 404) and path == "/clinics":
-        raise HTTPException(502, "The Sara platform refused the provisioning key (check it matches on both sides)")
+        raise HTTPException(502, "The Iris platform refused the provisioning key (check it matches on both sides)")
     if r.status_code >= 400:
         try:
             detail = r.json().get("detail", r.text)
         except ValueError:
             detail = r.text[:200]
-        raise HTTPException(r.status_code if r.status_code < 500 else 502, f"Sara platform: {detail}")
+        raise HTTPException(r.status_code if r.status_code < 500 else 502, f"Iris platform: {detail}")
     return r.json()
 
 

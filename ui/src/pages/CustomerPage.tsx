@@ -39,7 +39,7 @@ function Customer({ c }: { c: CustomerDetail }) {
         <div>Last call<b>{c.health?.lastCall ? ago(c.health.lastCall) : "–"}</b></div>
       </div>
       {c.issues.length > 0 && <p className="callout warn">{c.issues.join(". ")}.</p>}
-      {c.platform.error && <p className="callout warn">Sara platform: {c.platform.error}</p>}
+      {c.platform.error && <p className="callout warn">Iris platform: {c.platform.error}</p>}
 
       <div className="detail">
         <div>
@@ -50,7 +50,7 @@ function Customer({ c }: { c: CustomerDetail }) {
           </section>
         </div>
         <div>
-          <Sara c={c} refresh={refresh} />
+          <Iris c={c} refresh={refresh} />
           <Phone c={c} refresh={refresh} />
           <Logins c={c} refresh={refresh} />
           <Details c={c} refresh={refresh} />
@@ -90,9 +90,9 @@ function Checklist({ c, refresh }: Props) {
   );
 }
 
-/* ---------- on the Sara platform ---------- */
-function Sara({ c, refresh }: Props) {
-  const [create, busyCreate] = useAction(() => api.createOnSara(c.id), { done: "Set up on Sara", refresh });
+/* ---------- on the Iris platform ---------- */
+function Iris({ c, refresh }: Props) {
+  const [create, busyCreate] = useAction(() => api.createOnSara(c.id), { done: "Set up on Iris", refresh });
   const [test, busyTest] = useAction(() => api.testBooking(c.id), {
     done: (r) => r.ok ? "Booking system test passed" : `Booking system test failed: ${r.message}`, refresh });
   const [link, busyLink] = useAction((cid: string) => api.linkToSara(c.id, cid), { done: "Linked", refresh });
@@ -101,22 +101,22 @@ function Sara({ c, refresh }: Props) {
   const p = c.platform.clinic;
 
   if (!c.platform.connected) {
-    return <section className="panel"><h2>On Sara</h2>
-      <p className="sub">The Sara platform isn't connected. See <Link to="/settings">Settings</Link>.</p></section>;
+    return <section className="panel"><h2>On Iris</h2>
+      <p className="sub">The Iris platform isn't connected. See <Link to="/settings">Settings</Link>.</p></section>;
   }
   if (!c.platformClinicId) {
     return (
       <section className="panel">
-        <h2>On Sara</h2>
-        <p className="sub" style={{ marginTop: 0 }}>Creates the clinic on the Sara platform with a phone extension
+        <h2>On Iris</h2>
+        <p className="sub" style={{ marginTop: 0 }}>Creates the clinic on the Iris platform with a phone extension
           and a settings file to fill in. Needs the lead doctor's name (Clinic details below).</p>
         <div className="row-actions">
-          <button className="btn solid" disabled={busyCreate || !c.details.doctor} onClick={() => create()}>Set up on Sara</button>
-          <button className="linkish" onClick={() => setLinking((l) => !l)}>It's already on Sara: link it</button>
+          <button className="btn solid" disabled={busyCreate || !c.details.doctor} onClick={() => create()}>Set up on Iris</button>
+          <button className="linkish" onClick={() => setLinking((l) => !l)}>It's already on Iris: link it</button>
         </div>
         {linking && (unlinked.data?.length ? (
           <div className="inline-form" style={{ marginTop: 12 }}>
-            <select id="link-to" aria-label="Clinic on Sara" defaultValue="">
+            <select id="link-to" aria-label="Clinic on Iris" defaultValue="">
               <option value="" disabled>Choose the clinic</option>
               {unlinked.data.map((u) => <option key={u.id} value={u.id}>{u.name ?? u.id} ({u.id})</option>)}
             </select>
@@ -125,18 +125,18 @@ function Sara({ c, refresh }: Props) {
               if (v) link(v);
             }}>Link this clinic</button>
           </div>
-        ) : <p className="sub">{unlinked.isLoading ? "Loading…" : "Every clinic on Sara is already linked to a customer."}</p>)}
+        ) : <p className="sub">{unlinked.isLoading ? "Loading…" : "Every clinic on Iris is already linked to a customer."}</p>)}
       </section>
     );
   }
   return (
     <section className="panel">
-      <h2>On Sara<span className="aside">{c.platformClinicId}</span></h2>
+      <h2>On Iris<span className="aside">{c.platformClinicId}</span></h2>
       {p ? (
         <>
           <dl className="kv">
             <dt>Phone extension</dt><dd>{p.extension ?? "–"}</dd>
-            <dt>Bookings go to</dt><dd>{p.backend === "openemr" ? "OpenEMR" : "Sara's own diary"}</dd>
+            <dt>Bookings go to</dt><dd>{p.backend === "openemr" ? "OpenEMR" : "Iris's own diary"}</dd>
             <dt>Booking test</dt>
             <dd>{c.bookingTest ? <><span className={c.bookingTest.ok ? "ok-text" : "issue"}>
               {c.bookingTest.ok ? "Passed" : "Failed"}</span> {ago(c.bookingTest.at)}{!c.bookingTest.ok && `: ${c.bookingTest.message}`}</>
@@ -159,7 +159,7 @@ function Sara({ c, refresh }: Props) {
                                   target="_blank" rel="noreferrer">Open clinic dashboard</a>}
           </div>
         </>
-      ) : <p className="sub">The Sara platform isn't answering right now.</p>}
+      ) : <p className="sub">The Iris platform isn't answering right now.</p>}
     </section>
   );
 }
@@ -169,7 +169,7 @@ function Phone({ c, refresh }: Props) {
   const numbers = useQuery({ queryKey: ["numbers"], queryFn: api.numbers });
   const [assign, busyAssign] = useAction((nid: number) => api.assignNumber(c.id, nid), { done: "Routing number assigned", refresh });
   const [release, busyRelease] = useAction(() => api.releaseNumber(c.id), { done: "Routing number released", refresh });
-  const [setPhone, busyPhone] = useAction((v: string | null) => api.phoneSettings(c.id, { phoneSetup: v }), { done: "Saved on Sara", refresh });
+  const [setPhone, busyPhone] = useAction((v: string | null) => api.phoneSettings(c.id, { phoneSetup: v }), { done: "Saved on Iris", refresh });
   const free = numbers.data?.filter((n) => n.status === "free") ?? [];
   const s = c.platform.clinic?.settings;
   const [choice, setChoice] = useState<string>("");
@@ -177,7 +177,7 @@ function Phone({ c, refresh }: Props) {
   return (
     <section className="panel">
       <h2>Phone</h2>
-      {!c.platformClinicId ? <p className="sub" style={{ margin: 0 }}>Set the clinic up on Sara first.</p> : (
+      {!c.platformClinicId ? <p className="sub" style={{ margin: 0 }}>Set the clinic up on Iris first.</p> : (
         <>
           <dl className="kv">
             <dt>Routing number</dt>
@@ -187,7 +187,7 @@ function Phone({ c, refresh }: Props) {
           {c.routingNumber ? (
             <div className="row-actions">
               <button className="btn danger small" disabled={busyRelease} onClick={() => {
-                if (confirm(`Release ${ukNumber(c.routingNumber)}? Calls to it will stop reaching ${c.name}'s Sara.`)) release();
+                if (confirm(`Release ${ukNumber(c.routingNumber)}? Calls to it will stop reaching ${c.name}'s Iris.`)) release();
               }}>Release number</button>
             </div>
           ) : free.length ? (
@@ -199,13 +199,13 @@ function Phone({ c, refresh }: Props) {
               <button className="btn" disabled={!choice || busyAssign} onClick={() => assign(Number(choice))}>Assign</button>
             </div>
           ) : <p className="sub">No free numbers. <Link to="/numbers">Add one</Link> first.</p>}
-          <label className="f" style={{ marginTop: 16 }}>How calls reach Sara
+          <label className="f" style={{ marginTop: 16 }}>How calls reach Iris
             <select value={s?.phoneSetup ?? ""} disabled={busyPhone || !s} onChange={(e) => setPhone(e.target.value || null)}>
               <option value="">Not decided yet</option>
               {c.phoneSetups.map((o) => <option key={o.key} value={o.key}>{o.label}</option>)}
             </select>
           </label>
-          <p className="sub" style={{ marginBottom: 0 }}>Phone changes take effect when Sara's phone system next restarts.</p>
+          <p className="sub" style={{ marginBottom: 0 }}>Phone changes take effect when Iris's phone system next restarts.</p>
         </>
       )}
     </section>
@@ -270,7 +270,7 @@ function Details({ c, refresh }: Props) {
         <h2>Clinic details<button className="linkish" onClick={() => setEditing(true)}>Edit</button></h2>
         <dl className="kv">
           <dt>Contact</dt><dd>{c.contact.name ?? "–"}{c.contact.email && <> · <a href={`mailto:${c.contact.email}`}>{c.contact.email}</a></>}{c.contact.phone && <> · {c.contact.phone}</>}</dd>
-          <dt>Lead doctor</dt><dd>{c.details.doctor ?? <span className="issue">Needed to set up on Sara</span>}</dd>
+          <dt>Lead doctor</dt><dd>{c.details.doctor ?? <span className="issue">Needed to set up on Iris</span>}</dd>
           <dt>Address</dt><dd>{c.details.address ?? "–"}</dd>
           <dt>Clinic phone</dt><dd>{c.details.clinicPhone ?? "–"}</dd>
           <dt>Clinic email</dt><dd>{c.details.clinicEmail ?? "–"}</dd>
@@ -295,8 +295,8 @@ function Details({ c, refresh }: Props) {
         <label className="f">Contact email<input type="email" value={f.contactEmail} onChange={set("contactEmail")} /></label>
         <label className="f">Contact phone<input type="tel" value={f.contactPhone} onChange={set("contactPhone")} /></label>
       </div>
-      <p className="sub">Name, doctor and address are copied to Sara when you set the clinic up. After that, change them
-        in the clinic's settings file on Sara.</p>
+      <p className="sub">Name, doctor and address are copied to Iris when you set the clinic up. After that, change them
+        in the clinic's settings file on Iris.</p>
       <div className="row-actions">
         <button className="btn solid" disabled={busy}>Save</button>
         <button type="button" className="btn quiet" onClick={() => setEditing(false)}>Cancel</button>

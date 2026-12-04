@@ -7,7 +7,7 @@ Clear the test data out of the back office: test enquiries, customers, routing n
 A copy of the whole database is saved first (data/_archive/backoffice-<date-time>.db), so nothing is lost for
 good. Stop the back office (Ctrl+C in its window) before running this.
 
-This clears only the back office's own lists. The clinics themselves live on the Sara platform: remove a test
+This clears only the back office's own lists. The clinics themselves live on the Iris platform: remove a test
 clinic there with  python tools/clear_test_data.py --remove-clinic <id> --yes  in the ai_receptionist folder.
 """
 import argparse

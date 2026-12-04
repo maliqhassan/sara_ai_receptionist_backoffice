@@ -1,5 +1,5 @@
 """
-Customers (clinics), their set-up, and the technical work done for them on the Sara platform.
+Customers (clinics), their set-up, and the technical work done for them on the Iris platform.
 """
 import re
 
@@ -13,13 +13,13 @@ from .enquiries import Note, add_note
 router = APIRouter(prefix="/api")
 PHONE = re.compile(r"\+?[0-9 ()\-]{7,20}")
 EMAIL = re.compile(r"[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,24}")
-PHONE_SETUPS = {"forwarding": "The clinic forwards its number to Sara", "extension": "Sara is an extension on the clinic's phone system",
+PHONE_SETUPS = {"forwarding": "The clinic forwards its number to Iris", "extension": "Iris is an extension on the clinic's phone system",
                 "moved": "The clinic's number has moved to us"}
 
 # The set-up checklist, in order. "auto" items come from the platform; "manual" ones the team ticks.
 CHECKLIST = [
     ("agreement", "Contract and data processing agreement signed", "manual"),
-    ("on_sara", "Set up on Sara", "auto"),
+    ("on_sara", "Set up on Iris", "auto"),
     ("details", "Clinic details complete", "auto"),
     ("number", "Routing number assigned", "auto"),
     ("forwarding", "Clinic forwards its calls to the routing number", "manual"),
@@ -64,7 +64,7 @@ def setup(con, c, h):
     ticks = {r["item"]: dict(r) for r in con.execute("SELECT * FROM checklist WHERE customer_id = ?", (c["id"],))}
     linked = bool(c["platform_clinic_id"])
     n = number_of(con, c["id"])
-    unknown = "Waiting for the Sara platform"
+    unknown = "Waiting for the Iris platform"
     auto = {
         "on_sara": (linked and h is not None, f"Clinic id {c['platform_clinic_id']}" if linked else "Not set up yet"),
         "details": (bool(h) and not h.get("settingErrors") and not h.get("answersMissing") and not h.get("toConfirm"),
@@ -98,12 +98,12 @@ def issues(c, h, items):
     if h and isinstance(h.get("settingErrors"), list):
         h = {**h, "settingErrors": len(h["settingErrors"])}
     if c["status"] in ("testing", "live") and not c["platform_clinic_id"]:
-        out.append("Not set up on Sara")
+        out.append("Not set up on Iris")
     if c["platform_clinic_id"] and h is None:
-        out.append("Sara platform not answering")
+        out.append("Iris platform not answering")
     if h:
         if h.get("settingErrors"):
-            out.append("Setting errors on Sara")
+            out.append("Setting errors on Iris")
         if c["status"] == "live" and not h.get("calls7"):
             out.append("Live but no calls this week")
         if h.get("messagesWaiting", 0) >= 5:
@@ -285,10 +285,10 @@ def tick(cid: int, body: Tick, user=Depends(current_user)):
     return {"ok": True}
 
 
-# ------------------------------------------------------------------ work on the Sara platform
+# ------------------------------------------------------------------ work on the Iris platform
 def linked(c):
     if not c["platform_clinic_id"]:
-        raise HTTPException(400, "Set the clinic up on Sara first")
+        raise HTTPException(400, "Set the clinic up on Iris first")
     return c["platform_clinic_id"]
 
 
@@ -297,13 +297,13 @@ def create_on_platform(cid: int, user=Depends(current_user)):
     con = db.connect()
     c = get(con, cid)
     if c["platform_clinic_id"]:
-        raise HTTPException(409, "Already set up on Sara")
+        raise HTTPException(409, "Already set up on Iris")
     if not c["doctor"]:
         raise HTTPException(400, "Add the lead doctor's name first (Clinic details)")
     r = platform.create_clinic(name=c["name"], doctor=c["doctor"], address=c["address"] or "London",
                                clinicPhone=c["clinic_phone"], clinicEmail=c["clinic_email"])
     con.execute("UPDATE customers SET platform_clinic_id = ? WHERE id = ?", (r["id"], cid))
-    db.log(con, "customer", cid, user, "platform", f"Set up on Sara as {r['id']} (extension {r['extension']})")
+    db.log(con, "customer", cid, user, "platform", f"Set up on Iris as {r['id']} (extension {r['extension']})")
     con.commit()
     return customer(cid, user)
 
@@ -314,7 +314,7 @@ class Link(BaseModel):
 
 @router.post("/customers/{cid}/platform/link", dependencies=[Depends(change)])
 def link_platform(cid: int, body: Link, user=Depends(current_user)):
-    """For clinics already on Sara before the back office existed (e.g. the first pilot clinic)."""
+    """For clinics already on Iris before the back office existed (e.g. the first pilot clinic)."""
     con = db.connect()
     c = get(con, cid)
     if c["platform_clinic_id"]:
@@ -323,7 +323,7 @@ def link_platform(cid: int, body: Link, user=Depends(current_user)):
     if con.execute("SELECT 1 FROM customers WHERE platform_clinic_id = ?", (body.clinicId,)).fetchone():
         raise HTTPException(409, "Another customer is already linked to that clinic")
     con.execute("UPDATE customers SET platform_clinic_id = ? WHERE id = ?", (body.clinicId, cid))
-    db.log(con, "customer", cid, user, "platform", f"Linked to Sara clinic {body.clinicId}")
+    db.log(con, "customer", cid, user, "platform", f"Linked to Iris clinic {body.clinicId}")
     con.commit()
     return customer(cid, user)
 
@@ -348,7 +348,7 @@ def phone_settings(cid: int, body: PhoneSettings, user=Depends(current_user)):
     if "phoneSetup" in f and f["phoneSetup"] not in (None, *PHONE_SETUPS):
         raise HTTPException(400, "Unknown phone set-up")
     platform.update_settings(linked(c), **f, **({"clinicPhone": c["clinic_phone"]} if c["clinic_phone"] else {}))
-    db.log(con, "customer", cid, user, "platform", "Phone settings changed on Sara")
+    db.log(con, "customer", cid, user, "platform", "Phone settings changed on Iris")
     con.commit()
     return customer(cid, user)
 

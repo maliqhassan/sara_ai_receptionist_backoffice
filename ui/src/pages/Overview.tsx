@@ -17,11 +17,11 @@ export function Overview() {
     <>
       <PageTop title="Overview" meta={new Date(d.today).toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })} />
       {!d.platform.configured && (
-        <p className="callout warn">The Sara platform isn't connected yet, so clinics can't be set up from here.
+        <p className="callout warn">The Iris platform isn't connected yet, so clinics can't be set up from here.
           See <Link to="/settings">Settings</Link>.</p>
       )}
       {d.platform.configured && !d.platform.reachable && (
-        <p className="callout warn">The Sara platform isn't answering. Clinic figures below may be missing.</p>
+        <p className="callout warn">The Iris platform isn't answering. Clinic figures below may be missing.</p>
       )}
       <p className="lede">
         {d.newEnquiries.length
@@ -29,7 +29,7 @@ export function Overview() {
               {late ? <>, {late} waiting over a day</> : ""}. </>
           : <span className="quiet">No new enquiries waiting. </span>}
         {d.live.length
-          ? <>{plural(d.live.length, "clinic is", "clinics are")} live and Sara answered <b>{plural(d.liveCalls7, "call")}</b> for them this week, booking {d.liveBooked7}.</>
+          ? <>{plural(d.live.length, "clinic is", "clinics are")} live and Iris answered <b>{plural(d.liveCalls7, "call")}</b> for them this week, booking {d.liveBooked7}.</>
           : <span className="quiet">No clinics live yet.</span>}
       </p>
 
@@ -78,7 +78,7 @@ export function Overview() {
 
       <h2>Setting up<span className="aside">clinics in onboarding or testing</span></h2>
       <ClinicTable rows={d.setting_up} empty="No clinics being set up." />
-      <h2>Live clinics<span className="aside">this week, from the Sara platform</span></h2>
+      <h2>Live clinics<span className="aside">this week, from the Iris platform</span></h2>
       <ClinicTable rows={d.live} empty="No live clinics yet." live />
     </>
   );
@@ -131,7 +131,7 @@ export function ClinicTable({ rows, empty, live }: { rows: Customer[]; empty: st
           ))}
         </tbody>
       </table>
-      {live && <p className="sub" style={{ marginTop: 8 }}>Counts only: calls and messages stay on the Sara platform.</p>}
+      {live && <p className="sub" style={{ marginTop: 8 }}>Counts only: calls and messages stay on the Iris platform.</p>}
     </div>
   );
 }

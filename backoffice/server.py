@@ -1,11 +1,11 @@
 """
-Sara back office - the API, and the screens built into ui/dist.
+Iris back office - the API, and the screens built into ui/dist.
 
     python tools/set_password.py yourname          # your login (once)
     python -m backoffice.server                    # http://localhost:8070
 
 Settings (environment variables, see .env.example):
-    SARA_PLATFORM_URL, SARA_PROVISION_KEY      how to reach the Sara platform
+    SARA_PLATFORM_URL, SARA_PROVISION_KEY      how to reach the Iris platform
     BACKOFFICE_WEBSITE_ORIGINS                 the website(s) allowed to send enquiries
     BACKOFFICE_DATA_DIR                        where the database lives (default: data/)
 """
@@ -18,7 +18,7 @@ from . import auth, customers, db, enquiries, numbers, overview
 
 UI_DIST = db.ROOT / "ui" / "dist"
 
-app = FastAPI(title="Sara back office", docs_url=None, redoc_url=None, openapi_url=None)
+app = FastAPI(title="Iris back office", docs_url=None, redoc_url=None, openapi_url=None)
 for module in (auth, enquiries, customers, numbers, overview):
     app.include_router(module.router)
 
@@ -64,13 +64,13 @@ async def security_headers(request: Request, call_next):
 
 def main():
     import uvicorn
-    ap = argparse.ArgumentParser(description="Sara back office")
+    ap = argparse.ArgumentParser(description="Iris back office")
     ap.add_argument("--host", default="127.0.0.1", help="0.0.0.0 to allow other computers (only behind HTTPS)")
     ap.add_argument("--port", type=int, default=8070)
     a = ap.parse_args()
     if not auth.users():
         print("No logins yet. First run:  python tools/set_password.py yourname")
-    print(f"Sara back office: http://localhost:{a.port}")
+    print(f"Iris back office: http://localhost:{a.port}")
     uvicorn.run(app, host=a.host, port=a.port)
 
 

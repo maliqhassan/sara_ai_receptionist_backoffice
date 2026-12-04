@@ -16,7 +16,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
 from . import db
-from .auth import change, current_user
+from .auth import change, client_ip, current_user
 
 router = APIRouter(prefix="/api")
 EMAIL = re.compile(r"[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,24}")
@@ -44,8 +44,10 @@ def cors(request: Request, response: Response):
 
 
 def too_many(request: Request):
-    who = hashlib.sha256((request.client.host if request.client else "?").encode()).hexdigest()[:16]
+    who = hashlib.sha256(client_ip(request).encode()).hexdigest()[:16]     # behind our proxy: the real visitor
     t = time.time()
+    for k in [k for k, q in _recent.items() if not q or t - q[-1] > 3600]:
+        _recent.pop(k, None)                                                 # forget visitors after an hour
     q = _recent.setdefault(who, deque())
     while q and t - q[0] > 3600:
         q.popleft()
@@ -186,7 +188,7 @@ def enquiry_note(eid: int, body: Note, user=Depends(current_user)):
 
 @router.post("/enquiries/{eid}/convert", dependencies=[Depends(change)], status_code=201)
 def convert(eid: int, user=Depends(current_user)):
-    """Won: make a customer from the enquiry (the clinic isn't set up on Sara until you press that button)."""
+    """Won: make a customer from the enquiry (the clinic isn't set up on Iris until you press that button)."""
     con = db.connect()
     r = get(con, eid)
     if r["customer_id"]:

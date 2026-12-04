@@ -1,4 +1,4 @@
-/* Sara back office - the same look as the clinic portal (Larkspur): deep indigo sidebar, clean white cards on a cool page, one blue-violet
+/* Iris back office - the same look as the clinic portal (Larkspur): deep indigo sidebar, clean white cards on a cool page, one blue-violet
    for actions, outcome colours that always come with a word.
    Fonts (Inter for text, Space Grotesk for headings) are bundled with the portal and served by our own server,
    never downloaded from a font company (that would send every user's IP address to a third party). */
@@ -255,7 +255,7 @@ tbody tr:hover td { background: #f8f8fd; }
 .signin .btn { width: 100%; margin-top: 24px; padding: 11px; font-size: 15px; }
 .error { color: var(--danger); font-size: 14px; margin-top: 14px; }
 
-/* ---------- Improve Sara: answers the clinic writes ---------- */
+/* ---------- Improve Iris: answers the clinic writes ---------- */
 .sub.lead { max-width: 68ch; margin: -4px 0 14px; }
 .todo-row { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
 .answers { list-style: none; margin: 0 0 8px; padding: 0 20px; background: var(--white); border: 1px solid var(--rule);
@@ -285,7 +285,7 @@ tbody tr:hover td { background: #f8f8fd; }
 .editor-foot .left.warn { color: var(--amber); }
 .editor-foot .btn { padding: 5px 14px; }
 
-/* ---------- is Sara answering ---------- */
+/* ---------- is Iris answering ---------- */
 .sara-state { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink2); margin-top: 4px; }
 .sara-state .dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .hint.danger { background: #fdeceb; border-left-color: var(--danger); }
@@ -683,3 +683,18 @@ label.f span { font-weight: 400; color: var(--ink3); }
 @container (max-width: 560px) {
   .top .meta { width: 100%; text-align: left; }
 }
+/* two-step login (Settings) */
+.two-step .steps { margin: 0 0 12px; padding-left: 20px; color: var(--ink2); }
+.two-step .steps li { margin: 4px 0; }
+.two-step .qr { width: 196px; height: 196px; padding: 10px; background: #fff; border: 1px solid var(--rule); border-radius: 12px; margin: 8px 0 12px; }
+.two-step .qr svg { width: 100%; height: 100%; display: block; }
+.setup-key { display: inline-block; margin-top: 6px; font-size: 15px; letter-spacing: .06em; user-select: all; }
+.backup-codes { columns: 2; padding-left: 22px; margin: 12px 0 16px; }
+.backup-codes li { margin: 4px 0; }
+.backup-codes code { font-size: 15px; letter-spacing: .05em; }
+.check-line { display: flex; gap: 10px; align-items: center; margin: 14px 0; font-size: 14px; color: var(--ink2); }
+.check-line input { width: 18px; height: 18px; accent-color: var(--teal); }
+.signin .brand { display: flex; align-items: center; gap: 11px; color: #fff; }
+.signin .brand small { display: block; color: var(--side-mute); font: 500 12px var(--sans); margin-top: 3px; }
+.signin .brand .label { font: 600 20px/1.1 var(--serif); }
+.signin .sub { color: var(--ink3); margin: 0 0 6px; }

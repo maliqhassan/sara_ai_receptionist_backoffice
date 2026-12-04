@@ -1,6 +1,6 @@
 """
 The back office's own database: enquiries, customers, routing numbers, notes, team logins.
-Business data only - patient data never comes here (the Sara platform only ever sends counts).
+Business data only - patient data never comes here (the Iris platform only ever sends counts).
 
 One SQLite file: data/backoffice.db  (BACKOFFICE_DATA_DIR changes the folder, e.g. for tests).
 """
@@ -19,7 +19,8 @@ NUMBER_STATUSES = {"free": "Free", "assigned": "Assigned", "reserved": "Reserved
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS users (
-    username TEXT PRIMARY KEY, salt TEXT NOT NULL, hash TEXT NOT NULL, created_at TEXT NOT NULL);
+    username TEXT PRIMARY KEY, salt TEXT NOT NULL, hash TEXT NOT NULL, created_at TEXT NOT NULL,
+    totp TEXT, totp_pending TEXT, changed_at REAL);
 
 CREATE TABLE IF NOT EXISTS enquiries (
     id INTEGER PRIMARY KEY AUTOINCREMENT, received_at TEXT NOT NULL,
@@ -55,11 +56,22 @@ def data_dir():
     return d
 
 
+_migrated = set()
+
+
 def connect():
-    con = sqlite3.connect(str(data_dir() / "backoffice.db"))
+    path = str(data_dir() / "backoffice.db")
+    con = sqlite3.connect(path)
     con.row_factory = sqlite3.Row
     con.execute("PRAGMA foreign_keys = ON")
     con.executescript(SCHEMA)
+    if path not in _migrated:
+        have = {r["name"] for r in con.execute("PRAGMA table_info(users)")}
+        for col, kind in (("totp", "TEXT"), ("totp_pending", "TEXT"), ("changed_at", "REAL")):
+            if col not in have:                       # older databases: add the two-step login columns
+                con.execute(f"ALTER TABLE users ADD COLUMN {col} {kind}")
+        con.commit()
+        _migrated.add(path)
     return con
 
 

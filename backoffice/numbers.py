@@ -1,7 +1,7 @@
 """
 Routing numbers: the UK numbers you buy from your phone (SIP) provider. Each live clinic gets one; the clinic
-forwards its own number to it. Assigning a number here also tells the Sara platform, so calls to it reach
-that clinic's Sara (the phone system picks it up on its next restart).
+forwards its own number to it. Assigning a number here also tells the Iris platform, so calls to it reach
+that clinic's Iris (the phone system picks it up on its next restart).
 """
 import re
 

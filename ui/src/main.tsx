@@ -30,6 +30,13 @@ function Protected() {
   const me = useQuery({ queryKey: ["me"], queryFn: api.me, refetchInterval: 60_000 });
   if (me.isLoading) return <main><Loading /></main>;
   if (me.error || !me.data) return <Navigate to="/signin" replace />;
+  if (me.data.twoStepNeeded) return (         // nothing else opens until two-step login is set up
+    <Routes>
+      <Route element={<Layout me={me.data.name} setupOnly />}>
+        <Route path="*" element={<Settings me={me.data} />} />
+      </Route>
+    </Routes>
+  );
   return (
     <Routes>
       <Route element={<Layout me={me.data.name} />}>
@@ -39,7 +46,7 @@ function Protected() {
         <Route path="customers" element={<Customers />} />
         <Route path="customers/:id" element={<CustomerPage />} />
         <Route path="numbers" element={<Numbers />} />
-        <Route path="settings" element={<Settings />} />
+        <Route path="settings" element={<Settings me={me.data} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

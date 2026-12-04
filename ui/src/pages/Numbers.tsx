@@ -26,7 +26,7 @@ export function Numbers() {
       <PageTop title="Routing numbers" meta={q.data ? `${plural(free, "free number")} of ${rows.length}` : undefined} />
       <p className="section-note sub" style={{ maxWidth: "62ch", marginTop: -12 }}>
         UK numbers you've bought from your phone provider. Each clinic gets one, and forwards its own number to it.
-        Assign them from a customer's page: Sara then routes calls on that number to the clinic.
+        Assign them from a customer's page: Iris then routes calls on that number to the clinic.
       </p>
       <form className="panel" onSubmit={submit}>
         <h2>Add a number</h2>

@@ -1,20 +1,20 @@
-# Sara back office
+# Iris back office
 
-Where the Sara team runs the business: enquiries from the website, customers (clinics), their set-up,
-routing numbers, and the technical work on the Sara platform. Team only.
+Where the Iris team runs the business: enquiries from the website, customers (clinics), their set-up,
+routing numbers, and the technical work on the Iris platform. Team only.
 
 | Project | What it is | Who uses it |
 |---|---|---|
 | `sara_ai_receptionist_home` | public website + "Book a demo" form | anyone |
-| **this repo** | enquiries, customers, routing numbers, clinic set-up | the Sara team |
-| `ai_receptionist` | Sara herself + the clinic dashboard (all patient data) | clinics |
+| **this repo** | enquiries, customers, routing numbers, clinic set-up | the Iris team |
+| `ai_receptionist` | Iris herself + the clinic dashboard (all patient data) | clinics |
 
 ```
-website form ──POST /api/public/enquiries──▶ back office ──provisioning API (secret key)──▶ Sara platform
+website form ──POST /api/public/enquiries──▶ back office ──provisioning API (secret key)──▶ Iris platform
 ```
 
-**No patient data comes here.** The Sara platform only sends counts (calls, bookings, messages waiting) and
-settings, never names, numbers, messages or transcripts. That keeps patient data on the UK Sara server.
+**No patient data comes here.** The Iris platform only sends counts (calls, bookings, messages waiting) and
+settings, never names, numbers, messages or transcripts. That keeps patient data on the UK Iris server.
 
 ## What's in it
 
@@ -24,10 +24,10 @@ settings, never names, numbers, messages or transcripts. That keeps patient data
   **"They're signing up: make a customer"** when they say yes.
 - **Customers:** each clinic's status (onboarding, testing, live, paused, ended) and a nine-step set-up checklist.
   Six steps tick themselves from the platform; you tick the other three. On a customer's page:
-  - **Set up on Sara:** creates the clinic on the platform (settings file + phone extension).
-  - **It's already on Sara: link it:** for clinics that were on Sara before the back office existed.
+  - **Set up on Iris:** creates the clinic on the platform (settings file + phone extension).
+  - **It's already on Iris: link it:** for clinics that were on Iris before the back office existed.
   - **Phone:** assign a routing number (the platform then routes it to that clinic) and choose how calls arrive.
-  - **Test booking system:** reads today's diary from the clinic's booking system, as Sara would.
+  - **Test booking system:** reads today's diary from the clinic's booking system, as Iris would.
   - **Clinic dashboard logins:** create, reset or remove the clinic team's logins. Passwords are shown once and
     never stored here.
 - **Routing numbers:** the UK numbers you buy from your phone provider, free or assigned.
@@ -48,10 +48,10 @@ On Windows PowerShell, set the variables like `$env:SARA_PLATFORM_URL = "http://
 
 Connecting the pieces:
 1. Make one long random key: `python -c "import secrets; print(secrets.token_urlsafe(32))"`.
-2. Sara platform: set `SARA_PROVISION_KEY` to it and restart `dashboard.py`.
+2. Iris platform: set `SARA_PROVISION_KEY` to it and restart `dashboard.py`.
 3. Back office: set `SARA_PROVISION_KEY` to the same value and `SARA_PLATFORM_URL` to the platform's address.
    Settings should then say "Connected".
-4. Website: set `PUBLIC_ENQUIRY_URL` to `https://<back office address>/api/public/enquiries`.
+4. Website: set `NEXT_PUBLIC_ENQUIRY_URL` to `https://<back office address>/api/public/enquiries`.
    Back office: set `BACKOFFICE_WEBSITE_ORIGINS` to the website's address.
 
 Online, run it behind HTTPS (e.g. Caddy or nginx) with `--host 0.0.0.0` only behind that proxy, and switch the
@@ -60,7 +60,7 @@ login cookie to `secure=True` in `backoffice/auth.py`.
 ## Tests
 
 ```
-python tests/test_backoffice.py ../ai_receptionist     # 40 checks, against a real copy of the Sara platform
+python tests/test_backoffice.py ../ai_receptionist     # 40 checks, against a real copy of the Iris platform
 ```
 
 The platform is copied to a temporary folder, so test clinics never touch the real one.
@@ -85,9 +85,9 @@ The platform is copied to a temporary folder, so test clinics never touch the re
 backoffice/server.py      app, security headers, serves the screens
 backoffice/auth.py        team logins
 backoffice/enquiries.py   the public enquiry endpoint + working through enquiries
-backoffice/customers.py   customers, set-up checklist, actions on the Sara platform
+backoffice/customers.py   customers, set-up checklist, actions on the Iris platform
 backoffice/numbers.py     routing numbers
-backoffice/platform.py    the client for the Sara platform's provisioning API
+backoffice/platform.py    the client for the Iris platform's provisioning API
 backoffice/overview.py    Overview + Settings pages
 backoffice/db.py          the SQLite database (data/backoffice.db)
 ui/                       React 19 + TypeScript + Vite screens; ui/dist is the built copy (in git)
@@ -100,5 +100,5 @@ Change the screens: `cd ui && npm install && npm run dev` (http://localhost:5173
 
 - **Email alert for new enquiries:** this needs an email account to send from.
 - **Billing:** plans, invoices, payments.
-- **Restarting the phone system after a number change:** for now, restart Sara's phone container.
-- **Several Sara platforms:** this connects to one for now.
+- **Restarting the phone system after a number change:** for now, restart Iris's phone container.
+- **Several Iris platforms:** this connects to one for now.
