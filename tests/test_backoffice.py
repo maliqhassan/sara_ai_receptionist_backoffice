@@ -169,8 +169,9 @@ def main():
 
         # ---- the rest
         unl = team.get("/api/platform/unlinked").json()
-        ok({"dr_maham_khan", "demo_aesthetic"} <= {u["id"] for u in unl} and clinic_id not in {u["id"] for u in unl},
-           "existing platform clinics offered for linking")
+        ids = {u["id"] for u in unl}
+        ok("dr_maham_khan" in ids and "demo_aesthetic" not in ids and clinic_id not in ids,
+           "existing platform clinics offered for linking (not the hidden demo clinic)")
         cid2 = team.post("/api/customers", json={"name": "Dr Maham Khan Dermatology"}, headers=H).json()["customerId"]
         ok(team.post(f"/api/customers/{cid2}/platform/link", json={"clinicId": "dr_maham_khan"}, headers=H).status_code == 200,
            "link the pilot clinic that was already on Sara")
