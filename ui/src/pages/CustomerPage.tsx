@@ -6,6 +6,12 @@ import { Empty, Failed, History, Loading, PageTop, Secret, useAction } from "../
 import { IconBack, IconCheck } from "../components/icons";
 import { CUSTOMER, ago, day, ukNumber } from "../format";
 
+// Practice systems Iris connects to (keep in step with pms/__init__.py on the platform)
+const SYSTEM_NAMES: Record<string, string> = {
+  local: "Iris's own diary", openemr: "OpenEMR", cliniko: "Cliniko", semble: "Semble",
+  dentally: "Dentally", pabau: "Pabau (team confirms each booking)",
+};
+
 export function CustomerPage() {
   const { id = "" } = useParams();
   const q = useQuery({ queryKey: ["customer", id], queryFn: () => api.customer(id), refetchInterval: 60_000 });
@@ -136,7 +142,7 @@ function Iris({ c, refresh }: Props) {
         <>
           <dl className="kv">
             <dt>Phone extension</dt><dd>{p.extension ?? "–"}</dd>
-            <dt>Bookings go to</dt><dd>{p.backend === "openemr" ? "OpenEMR" : "Iris's own diary"}</dd>
+            <dt>Bookings go to</dt><dd>{SYSTEM_NAMES[p.backend] ?? p.backend}</dd>
             <dt>Booking test</dt>
             <dd>{c.bookingTest ? <><span className={c.bookingTest.ok ? "ok-text" : "issue"}>
               {c.bookingTest.ok ? "Passed" : "Failed"}</span> {ago(c.bookingTest.at)}{!c.bookingTest.ok && `: ${c.bookingTest.message}`}</>
