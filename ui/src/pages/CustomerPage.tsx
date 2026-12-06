@@ -9,7 +9,7 @@ import { CUSTOMER, ago, day, ukNumber } from "../format";
 // Practice systems Iris connects to (keep in step with pms/__init__.py on the platform)
 const SYSTEM_NAMES: Record<string, string> = {
   local: "Iris's own diary", openemr: "OpenEMR", cliniko: "Cliniko", semble: "Semble",
-  dentally: "Dentally", pabau: "Pabau (team confirms each booking)",
+  dentally: "Dentally", practicehub: "PracticeHub", pabau: "Pabau (team confirms each booking)",
 };
 
 export function CustomerPage() {
