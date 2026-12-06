@@ -6,9 +6,9 @@ import re
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from . import db, platform
-from .auth import change, current_user
-from .enquiries import Note, add_note
+from ..core import db, iris_platform
+from ..team.auth import change, current_user
+from ..sales.enquiries import Note, add_note
 
 router = APIRouter(prefix="/api")
 PHONE = re.compile(r"\+?[0-9 ()\-]{7,20}")
@@ -52,7 +52,7 @@ def number_of(con, cid):
 def health_map():
     """Platform figures for every clinic, by clinic id ({} if the platform can't be reached)."""
     try:
-        return {c["id"]: c for c in platform.clinics()}
+        return {c["id"]: c for c in iris_platform.clinics()}
     except HTTPException:
         return {}
 
@@ -143,7 +143,7 @@ def customer(cid: int, user=Depends(current_user)):
     detail, platform_error = None, None
     if c["platform_clinic_id"]:
         try:
-            detail = platform.clinic(c["platform_clinic_id"])
+            detail = iris_platform.clinic(c["platform_clinic_id"])
         except HTTPException as ex:
             platform_error = ex.detail
     hm = {c["platform_clinic_id"]: detail} if detail else {}
@@ -156,8 +156,8 @@ def customer(cid: int, user=Depends(current_user)):
             "history": db.history(con, "customer", cid),
             "statuses": [{"key": k, "label": v} for k, v in db.CUSTOMER_STATUSES.items()],
             "phoneSetups": [{"key": k, "label": v} for k, v in PHONE_SETUPS.items()],
-            "platform": {"connected": platform.configured(), "error": platform_error,
-                         "url": platform.base_url() or None,
+            "platform": {"connected": iris_platform.configured(), "error": platform_error,
+                         "url": iris_platform.base_url() or None,
                          "clinic": None if not detail else {
                              "extension": detail.get("extension"), "backend": detail.get("backend"),
                              "settings": detail.get("settings"), "logins": detail.get("loginNames", []),
@@ -300,7 +300,7 @@ def create_on_platform(cid: int, user=Depends(current_user)):
         raise HTTPException(409, "Already set up on Iris")
     if not c["doctor"]:
         raise HTTPException(400, "Add the lead doctor's name first (Clinic details)")
-    r = platform.create_clinic(name=c["name"], doctor=c["doctor"], address=c["address"] or "London",
+    r = iris_platform.create_clinic(name=c["name"], doctor=c["doctor"], address=c["address"] or "London",
                                clinicPhone=c["clinic_phone"], clinicEmail=c["clinic_email"])
     con.execute("UPDATE customers SET platform_clinic_id = ? WHERE id = ?", (r["id"], cid))
     db.log(con, "customer", cid, user, "platform", f"Set up on Iris as {r['id']} (extension {r['extension']})")
@@ -319,7 +319,7 @@ def link_platform(cid: int, body: Link, user=Depends(current_user)):
     c = get(con, cid)
     if c["platform_clinic_id"]:
         raise HTTPException(409, "Already linked")
-    platform.clinic(body.clinicId)                       # 404 from the platform if it doesn't exist
+    iris_platform.clinic(body.clinicId)                       # 404 from the platform if it doesn't exist
     if con.execute("SELECT 1 FROM customers WHERE platform_clinic_id = ?", (body.clinicId,)).fetchone():
         raise HTTPException(409, "Another customer is already linked to that clinic")
     con.execute("UPDATE customers SET platform_clinic_id = ? WHERE id = ?", (body.clinicId, cid))
@@ -332,7 +332,7 @@ def link_platform(cid: int, body: Link, user=Depends(current_user)):
 def unlinked(user=Depends(current_user)):
     con = db.connect()
     taken = {r[0] for r in con.execute("SELECT platform_clinic_id FROM customers WHERE platform_clinic_id IS NOT NULL")}
-    return [{"id": c["id"], "name": c.get("name")} for c in platform.clinics() if c["id"] not in taken]
+    return [{"id": c["id"], "name": c.get("name")} for c in iris_platform.clinics() if c["id"] not in taken]
 
 
 class PhoneSettings(BaseModel):
@@ -347,7 +347,7 @@ def phone_settings(cid: int, body: PhoneSettings, user=Depends(current_user)):
     f = body.model_dump(exclude_unset=True)
     if "phoneSetup" in f and f["phoneSetup"] not in (None, *PHONE_SETUPS):
         raise HTTPException(400, "Unknown phone set-up")
-    platform.update_settings(linked(c), **f, **({"clinicPhone": c["clinic_phone"]} if c["clinic_phone"] else {}))
+    iris_platform.update_settings(linked(c), **f, **({"clinicPhone": c["clinic_phone"]} if c["clinic_phone"] else {}))
     db.log(con, "customer", cid, user, "platform", "Phone settings changed on Iris")
     con.commit()
     return customer(cid, user)
@@ -357,7 +357,7 @@ def phone_settings(cid: int, body: PhoneSettings, user=Depends(current_user)):
 def test_booking(cid: int, user=Depends(current_user)):
     con = db.connect()
     c = get(con, cid)
-    r = platform.test_booking(linked(c))
+    r = iris_platform.test_booking(linked(c))
     con.execute("UPDATE customers SET booking_test_at = ?, booking_test_ok = ?, booking_test_msg = ? WHERE id = ?",
                 (db.now(), int(r["ok"]), r["message"], cid))
     db.log(con, "customer", cid, user, "platform", f"Booking system test {'passed' if r['ok'] else 'failed'}: {r['message']}")
@@ -373,7 +373,7 @@ class NewLogin(BaseModel):
 def add_login(cid: int, body: NewLogin, user=Depends(current_user)):
     con = db.connect()
     c = get(con, cid)
-    r = platform.add_login(linked(c), body.username.strip().lower())
+    r = iris_platform.add_login(linked(c), body.username.strip().lower())
     db.log(con, "customer", cid, user, "login", f"Staff login created: {r['username']}")
     con.commit()
     return r                                             # the password is shown once and not kept here
@@ -383,7 +383,7 @@ def add_login(cid: int, body: NewLogin, user=Depends(current_user)):
 def reset_login(cid: int, username: str, user=Depends(current_user)):
     con = db.connect()
     c = get(con, cid)
-    r = platform.reset_login(linked(c), username)
+    r = iris_platform.reset_login(linked(c), username)
     db.log(con, "customer", cid, user, "login", f"Password reset: {username}")
     con.commit()
     return r
@@ -393,7 +393,7 @@ def reset_login(cid: int, username: str, user=Depends(current_user)):
 def remove_login(cid: int, username: str, user=Depends(current_user)):
     con = db.connect()
     c = get(con, cid)
-    platform.remove_login(linked(c), username)
+    iris_platform.remove_login(linked(c), username)
     db.log(con, "customer", cid, user, "login", f"Staff login removed: {username}")
     con.commit()
     return {"ok": True}

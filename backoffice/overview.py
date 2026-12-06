@@ -3,10 +3,10 @@ from datetime import datetime
 
 from fastapi import APIRouter, Depends, Request
 
-from . import db, platform
-from .auth import current_user, users
-from .customers import health_map, summary
-from .enquiries import allowed_origins
+from .core import db, iris_platform
+from .team.auth import current_user, users
+from .clinics.customers import health_map, summary
+from .sales.enquiries import allowed_origins
 
 router = APIRouter(prefix="/api")
 
@@ -34,13 +34,13 @@ def overview(user=Depends(current_user)):
         "liveCalls7": sum((c["health"] or {}).get("calls7") or 0 for c in live),
         "liveBooked7": sum((c["health"] or {}).get("booked7") or 0 for c in live),
         "freeNumbers": con.execute("SELECT COUNT(*) FROM numbers WHERE status = 'free'").fetchone()[0],
-        "platform": {"configured": platform.configured(), "reachable": bool(hm) or not platform.configured()},
+        "platform": {"configured": iris_platform.configured(), "reachable": bool(hm) or not iris_platform.configured()},
     }
 
 
 @router.get("/settings")
 def settings(request: Request, user=Depends(current_user)):
     base = str(request.base_url).rstrip("/")
-    return {"platform": platform.status(),
+    return {"platform": iris_platform.status(),
             "website": {"enquiryUrl": f"{base}/api/public/enquiries", "allowedOrigins": allowed_origins()},
             "team": users(), "me": user}

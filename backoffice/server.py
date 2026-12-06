@@ -14,7 +14,11 @@ import argparse
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
-from . import auth, customers, db, enquiries, numbers, overview
+from .team import auth
+from .clinics import customers, numbers
+from .core import db
+from .sales import enquiries
+from . import overview
 
 UI_DIST = db.ROOT / "ui" / "dist"
 

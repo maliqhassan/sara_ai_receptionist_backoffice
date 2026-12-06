@@ -42,9 +42,9 @@ def start_platform():
         shutil.copy2(PLATFORM_SRC / f, dest / f)
     port = free_port()
     env = dict(os.environ, SARA_DATA_DIR=str(TMP / "platform-data"), SARA_PROVISION_KEY=KEY)
-    subprocess.run([sys.executable, "-c", "import dashboard; dashboard.save_user('admin', 'admin-password-123')"],
+    subprocess.run([sys.executable, "-c", "from portal import dashboard; dashboard.save_user('admin', 'admin-password-123')"],
                    cwd=dest, env=env, check=True, capture_output=True)     # the platform won't start without a login
-    proc = subprocess.Popen([sys.executable, "dashboard.py", "--port", str(port)], cwd=dest, env=env,
+    proc = subprocess.Popen([sys.executable, "-m", "portal.dashboard", "--port", str(port)], cwd=dest, env=env,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(60):
         try:
@@ -62,7 +62,7 @@ def main():
                       BACKOFFICE_WEBSITE_ORIGINS=WEBSITE)
     sys.path.insert(0, str(ROOT))
     from fastapi.testclient import TestClient
-    from backoffice.auth import save_user
+    from backoffice.team.auth import save_user
     from backoffice.server import app
 
     passed, total = 0, 0
@@ -106,7 +106,7 @@ def main():
         ok(r.status_code == 200 and "httponly" in r.headers.get("set-cookie", "").lower(), "sign in")
 
         # ---- two-step login: required before anything else
-        from backoffice import two_step
+        from backoffice.team import two_step
         ok(r.json().get("twoStepNeeded") is True and team.get("/api/enquiries").status_code == 403,
            "two-step login must be set up before the back office opens")
         ok(team.post("/api/two-step/start", json={"password": "wrong-password-xx"}, headers=H).status_code == 400,
@@ -140,7 +140,7 @@ def main():
         save_user("owner", "owner-password-123")
         r = team.post("/api/login", json={"username": "owner", "password": "owner-password-123"}, headers=H)
         team.post("/api/login/code", json={"ticket": r.json()["ticket"], "code": backup[1]}, headers=H)
-        from backoffice.auth import client_ip
+        from backoffice.team.auth import client_ip
         fake = type("R", (), {"client": type("C", (), {"host": "203.0.113.9"})(),
                               "headers": {"x-forwarded-for": "1.1.1.1"}})()
         ok(client_ip(fake) == "203.0.113.9", "a visitor can't fake their address with X-Forwarded-For")

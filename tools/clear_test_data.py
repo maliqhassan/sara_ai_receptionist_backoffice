@@ -19,7 +19,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from backoffice.db import data_dir   # noqa: E402
+from backoffice.core.db import data_dir   # noqa: E402
 
 TABLES = {"enquiries": "enquiries", "customers": "customers", "numbers": "routing numbers",
           "checklist": "set-up checklist ticks", "activity": "notes and history"}

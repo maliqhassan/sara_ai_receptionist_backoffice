@@ -8,8 +8,8 @@ import re
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 
-from . import db, platform
-from .auth import change, current_user
+from ..core import db, iris_platform
+from ..team.auth import change, current_user
 from .customers import get as get_customer, linked, number_of
 
 router = APIRouter(prefix="/api")
@@ -110,7 +110,7 @@ def assign(cid: int, body: Assign, user=Depends(current_user)):
     r = con.execute("SELECT * FROM numbers WHERE id = ?", (body.numberId,)).fetchone()
     if not r or r["status"] != "free":
         raise HTTPException(409, "That number isn't free")
-    platform.update_settings(clinic_id, routingNumber=r["number"])        # the platform first: if it says no, nothing changes
+    iris_platform.update_settings(clinic_id, routingNumber=r["number"])        # the platform first: if it says no, nothing changes
     con.execute("UPDATE numbers SET status = 'assigned', customer_id = ?, assigned_at = ? WHERE id = ?",
                 (cid, db.now(), r["id"]))
     db.log(con, "customer", cid, user, "number", f"Routing number {pretty(r['number'])} assigned")
@@ -126,7 +126,7 @@ def release(cid: int, user=Depends(current_user)):
     if not n:
         raise HTTPException(404, "No routing number to release")
     if c["platform_clinic_id"]:
-        platform.update_settings(c["platform_clinic_id"], routingNumber=None)
+        iris_platform.update_settings(c["platform_clinic_id"], routingNumber=None)
     con.execute("UPDATE numbers SET status = 'free', customer_id = NULL, assigned_at = NULL WHERE id = ?", (n["id"],))
     db.log(con, "customer", cid, user, "number", f"Routing number {pretty(n['number'])} released")
     con.commit()

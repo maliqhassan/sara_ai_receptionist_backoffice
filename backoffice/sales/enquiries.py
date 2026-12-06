@@ -15,8 +15,8 @@ from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from . import db
-from .auth import change, client_ip, current_user
+from ..core import db
+from ..team.auth import change, client_ip, current_user
 
 router = APIRouter(prefix="/api")
 EMAIL = re.compile(r"[^@\s]{1,64}@[^@\s]{1,190}\.[A-Za-z]{2,24}")

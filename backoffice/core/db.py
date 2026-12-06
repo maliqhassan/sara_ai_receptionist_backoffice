@@ -9,7 +9,7 @@ import sqlite3
 from datetime import datetime
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent.parent      # the project folder (this file is in backoffice/core/)
 
 ENQUIRY_STATUSES = {"new": "New", "contacted": "Contacted", "demo_booked": "Demo booked", "won": "Won",
                     "lost": "Lost"}

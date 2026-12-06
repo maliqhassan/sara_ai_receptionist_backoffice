@@ -19,7 +19,8 @@ import time
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import BaseModel
 
-from . import db, two_step
+from ..core import db
+from . import two_step
 
 COOKIE = "sara_backoffice"
 SESSION_HOURS = 8

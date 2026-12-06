@@ -10,7 +10,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from backoffice import auth  # noqa: E402
+from backoffice.team import auth  # noqa: E402
 
 
 def main():

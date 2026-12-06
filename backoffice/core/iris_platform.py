@@ -1,5 +1,5 @@
 """
-Talks to the Iris platform's provisioning API (provision_api.py in the ai_receptionist repo).
+Talks to the Iris platform's provisioning API (portal/provision_api.py in the ai_receptionist repo).
 
     SARA_PLATFORM_URL   e.g. https://sara.yourdomain.co.uk   (the server running Iris + the clinic dashboard)
     SARA_PROVISION_KEY  the same long random secret that's set on the platform

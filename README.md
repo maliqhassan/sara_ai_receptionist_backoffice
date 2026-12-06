@@ -93,15 +93,18 @@ The platform is copied to a temporary folder, so test clinics never touch the re
 ## Where things are
 
 ```
-backoffice/server.py      app, security headers, serves the screens
-backoffice/auth.py        team logins
-backoffice/enquiries.py   the public enquiry endpoint + working through enquiries
-backoffice/customers.py   customers, set-up checklist, actions on the Iris platform
-backoffice/numbers.py     routing numbers
-backoffice/platform.py    the client for the Iris platform's provisioning API
-backoffice/overview.py    Overview + Settings pages
-backoffice/db.py          the SQLite database (data/backoffice.db)
-ui/                       React 19 + TypeScript + Vite screens; ui/dist is the built copy (in git)
+backoffice/server.py       starts the back office: security headers, serves the screens
+backoffice/overview.py     the Overview and Settings pages
+backoffice/team/           Larkspur team logins: auth.py (passwords, sessions), two_step.py (authenticator codes)
+backoffice/sales/          enquiries.py: the public "Book a demo" endpoint + working through enquiries
+backoffice/clinics/        customers.py (customers, set-up checklist, actions on the Iris platform),
+                           numbers.py (UK routing numbers)
+backoffice/core/           db.py (the SQLite database, data/backoffice.db),
+                           iris_platform.py (the client for the Iris platform's provisioning API)
+tools/                     set_password.py, reset_two_step.py, clear_test_data.py
+tests/test_backoffice.py   52 checks against a real copy of the Iris platform
+ui/                        React 19 + TypeScript + Vite screens: src/pages (one per screen), src/components;
+                           ui/dist is the built copy (in git)
 ```
 
 Change the screens: `cd ui && npm install && npm run dev` (http://localhost:5173, API on :8070), then
