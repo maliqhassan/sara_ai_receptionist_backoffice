@@ -2,7 +2,7 @@ import type { CustomerStatus, EnquiryStatus, NumberStatus } from "./api";
 
 // Status colours always come with the word (never colour alone).
 export const ENQUIRY: Record<EnquiryStatus, { label: string; colour: string }> = {
-  new: { label: "New", colour: "#0e6b62" },
+  new: { label: "New", colour: "#c2410c" },
   contacted: { label: "Contacted", colour: "#3b67b8" },
   demo_booked: { label: "Demo booked", colour: "#7b57b0" },
   won: { label: "Won", colour: "#2f7a4f" },

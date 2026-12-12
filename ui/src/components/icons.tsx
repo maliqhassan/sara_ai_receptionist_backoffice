@@ -70,12 +70,14 @@ export const IconMenu = (p: P) => (
   <Svg {...p}><path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11" /></Svg>
 );
 
-/** The Larkspur voice mark (same as the website's logo). */
+/** The Larkspur voice mark, the same as the website's logo: graphite tile, white centre bar, tangerine side bars.
+ *  A faint outline keeps the graphite tile visible on the graphite sidebar. */
 export const Mark = ({ size = 32 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 32 32" aria-hidden="true" focusable="false">
-    <rect width="32" height="32" rx="8" fill="#ffffff" />
-    <rect x="7" y="10" width="3.2" height="12" rx="1.6" fill="#3ed598" />
-    <rect x="14.4" y="6" width="3.2" height="20" rx="1.6" fill="#17163a" />
-    <rect x="21.8" y="11.5" width="3.2" height="9" rx="1.6" fill="#3ed598" />
+    <rect width="32" height="32" rx="8" fill="#1c1c22" />
+    <rect x="0.5" y="0.5" width="31" height="31" rx="7.5" fill="none" stroke="#ffffff" strokeOpacity="0.2" />
+    <rect x="7" y="10" width="3.2" height="12" rx="1.6" fill="#ff6a1a" />
+    <rect x="14.4" y="6" width="3.2" height="20" rx="1.6" fill="#ffffff" />
+    <rect x="21.8" y="11.5" width="3.2" height="9" rx="1.6" fill="#ff6a1a" />
   </svg>
 );

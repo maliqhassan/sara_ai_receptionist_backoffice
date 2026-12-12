@@ -82,7 +82,7 @@ export function History({ items, onNote, busy }: {
       {items.length ? (
         <ol className="history" style={{ marginTop: 16 }}>
           {items.map((h, i) => (
-            <li key={i} className={h.kind === "note" ? "note" : ""}>
+            <li key={i} className={h.kind === "note" ? "is-note" : ""}>
               <div className="meta">{ago(h.at)}{h.by ? ` · ${h.by}` : ""}</div>
               <div className="note-text">{h.text}</div>
             </li>
