@@ -72,6 +72,8 @@ export interface Settings {
   me: string;
 }
 
+export type TestCall = { running: boolean; clinic: string | null; forThisClinic: boolean; url: string;
+                         exitCode: number | null; lastLines: string[] };
 export type WebsiteDraft = { url: string; draft: Record<string, unknown>; imported: string[]; pages: string[]; notes: string[] };
 export type PracticeField = { key: string; label: string; secret: boolean; help: string };
 export type PracticeSystems = {
@@ -157,6 +159,9 @@ export const api = {
   connectPracticeSystem: (id: number, system: string, fields: Record<string, string>, choice: Record<string, string>) =>
     send<PracticeStatus>("POST", `/customers/${id}/platform/practice-system`, { system, fields, choice }),
   disconnectPracticeSystem: (id: number) => send<PracticeStatus>("DELETE", `/customers/${id}/platform/practice-system`),
+  testCall: (id: number) => request<TestCall>(`/customers/${id}/platform/test-call`),
+  startTestCall: (id: number) => send<TestCall>("POST", `/customers/${id}/platform/test-call/start`),
+  stopTestCall: (id: number) => send<TestCall>("POST", `/customers/${id}/platform/test-call/stop`),
   testBooking: (id: number) => send<{ ok: boolean; message: string }>("POST", `/customers/${id}/platform/test-booking`),
   addLogin: (id: number, username: string) => send<{ username: string; password: string }>("POST", `/customers/${id}/logins`, { username }),
   resetLogin: (id: number, username: string) =>

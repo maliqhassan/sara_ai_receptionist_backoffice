@@ -33,6 +33,8 @@ settings, never names, numbers, messages or transcripts. That keeps patient data
   nine-step set-up checklist: six steps tick themselves from the platform; you tick the other three. On a clinic's page:
   - **Set up on Iris:** for a clinic added without its doctor; creates it on the platform (settings + extension).
   - **Phone:** assign a routing number (the platform then routes it to that clinic) and choose how calls arrive.
+  - **Test call:** Start Iris for this clinic, then Open the test call (the browser call on the Iris computer,
+    port 7860). One clinic at a time; Stop when done. No terminal needed.
   - **Test booking system:** reads today's diary from the clinic's booking system, as Iris would.
   - **Clinic dashboard logins:** create, reset or remove the clinic team's logins. Passwords are shown once and
     never stored here.

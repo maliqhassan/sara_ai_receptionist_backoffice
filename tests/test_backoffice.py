@@ -203,6 +203,16 @@ def main():
            "onboarding: no practice system yet")
         ok(team.post(f"/api/customers/{cid}/platform/practice-system", json={"system": "made_up"}, headers=H)
            .status_code == 400, "onboarding: an unknown system is refused")
+        # the Test call button (here Iris can't really start: Pipecat isn't installed, so it stops and says why)
+        tc = team.get(f"/api/customers/{cid}/platform/test-call")
+        ok(tc.status_code == 200 and not tc.json()["running"] and tc.json()["url"].endswith(":7860"),
+           "test call: stopped to begin with, and the address to open")
+        ok(team.post(f"/api/customers/{cid}/platform/test-call/start").status_code == 403, "starting needs X-Backoffice")
+        st = team.post(f"/api/customers/{cid}/platform/test-call/start", headers=H).json()
+        ok(st["clinic"] == clinic_id and (st["forThisClinic"] or st["lastLines"]),
+           "test call: started for this clinic (or says why it stopped)")
+        ok(not team.post(f"/api/customers/{cid}/platform/test-call/stop", headers=H).json()["running"],
+           "test call: stop")
         r = team.post(f"/api/customers/{cid}/platform/test-booking", headers=H).json()
         ok(r["ok"], f"booking system test ({r['message']})")
         team.post(f"/api/customers/{cid}/checklist", json={"item": "agreement", "done": True}, headers=H)

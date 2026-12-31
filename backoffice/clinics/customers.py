@@ -469,3 +469,32 @@ def disconnect_practice_system(cid: int, user=Depends(current_user)):
     db.log(con, "customer", cid, user, "platform", "Practice system disconnected")
     con.commit()
     return r
+
+
+# ---------- the Test call button: Iris's test-call agent for this clinic ----------
+def _agent(clinic_id, s):
+    return {**s, "forThisClinic": s.get("running") and s.get("clinic") == clinic_id,
+            "url": iris_platform.test_call_url(s.get("port") or 7860)}
+
+
+@router.get("/customers/{cid}/platform/test-call")
+def test_call_status(cid: int, user=Depends(current_user)):
+    con = db.connect()
+    return _agent(linked(get(con, cid)), iris_platform.test_agent())
+
+
+@router.post("/customers/{cid}/platform/test-call/start", dependencies=[Depends(change)])
+def test_call_start(cid: int, user=Depends(current_user)):
+    con = db.connect()
+    clinic_id = linked(get(con, cid))
+    s = iris_platform.start_test_agent(clinic_id)
+    db.log(con, "customer", cid, user, "platform", "Test call agent started")
+    con.commit()
+    return _agent(clinic_id, s)
+
+
+@router.post("/customers/{cid}/platform/test-call/stop", dependencies=[Depends(change)])
+def test_call_stop(cid: int, user=Depends(current_user)):
+    con = db.connect()
+    clinic_id = linked(get(con, cid))
+    return _agent(clinic_id, iris_platform.stop_test_agent())
