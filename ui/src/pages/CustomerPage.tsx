@@ -30,7 +30,7 @@ function Customer({ c }: { c: CustomerDetail }) {
 
   return (
     <>
-      <PageTop crumb={<Link to="/customers"><IconBack size={14} /> Customers</Link>} title={c.name}
+      <PageTop crumb={<Link to="/clinics"><IconBack size={14} /> Clinics</Link>} title={c.name}
                meta={<label className="nowrap">
                  <span className="sr-only">Status</span>
                  <select className="select-status" value={c.status} disabled={busyStatus}
@@ -39,7 +39,7 @@ function Customer({ c }: { c: CustomerDetail }) {
                    {c.statuses.map((s) => <option key={s.key} value={s.key}>{s.label}</option>)}
                  </select></label>} />
       <div className="facts">
-        <div>Customer since<b>{day(c.createdAt)}</b></div>
+        <div>Added<b>{day(c.createdAt)}</b></div>
         <div>Live since<b>{c.goLive ? day(c.goLive) : "Not live yet"}</b></div>
         <div>Set-up<b>{c.setup.done} of {c.setup.total} done</b></div>
         <div>Calls (7 days)<b>{c.health?.calls7 ?? "–"}</b></div>
@@ -103,9 +103,6 @@ function Iris({ c, refresh }: Props) {
   const [create, busyCreate] = useAction(() => api.createOnSara(c.id), { done: "Set up on Iris", refresh });
   const [test, busyTest] = useAction(() => api.testBooking(c.id), {
     done: (r) => r.ok ? "Booking system test passed" : `Booking system test failed: ${r.message}`, refresh });
-  const [link, busyLink] = useAction((cid: string) => api.linkToSara(c.id, cid), { done: "Linked", refresh });
-  const [linking, setLinking] = useState(false);
-  const unlinked = useQuery({ queryKey: ["unlinked"], queryFn: api.unlinked, enabled: linking });
   const p = c.platform.clinic;
 
   if (!c.platform.connected) {
@@ -120,20 +117,7 @@ function Iris({ c, refresh }: Props) {
           and a settings file to fill in. Needs the lead doctor's name (Clinic details below).</p>
         <div className="row-actions">
           <button className="btn solid" disabled={busyCreate || !c.details.doctor} onClick={() => create()}>Set up on Iris</button>
-          <button className="linkish" onClick={() => setLinking((l) => !l)}>It's already on Iris: link it</button>
         </div>
-        {linking && (unlinked.data?.length ? (
-          <div className="inline-form" style={{ marginTop: 12 }}>
-            <select id="link-to" aria-label="Clinic on Iris" defaultValue="">
-              <option value="" disabled>Choose the clinic</option>
-              {unlinked.data.map((u) => <option key={u.id} value={u.id}>{u.name ?? u.id} ({u.id})</option>)}
-            </select>
-            <button className="btn" disabled={busyLink} onClick={() => {
-              const v = (document.getElementById("link-to") as HTMLSelectElement).value;
-              if (v) link(v);
-            }}>Link this clinic</button>
-          </div>
-        ) : <p className="sub">{unlinked.isLoading ? "Loading…" : "Every clinic on Iris is already linked to a customer."}</p>)}
       </section>
     );
   }

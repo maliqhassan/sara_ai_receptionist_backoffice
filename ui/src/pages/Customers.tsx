@@ -18,7 +18,7 @@ export function Customers() {
 
   return (
     <>
-      <PageTop title="Customers" meta={<button className="btn" onClick={() => setAdding((a) => !a)}>Add a customer</button>} />
+      <PageTop title="Clinics" meta={<button className="btn" onClick={() => setAdding((a) => !a)}>Add a clinic</button>} />
       {adding && <AddCustomer onClose={() => setAdding(false)} />}
       <div className="filters" role="group" aria-label="Show">
         {TABS.map((t) => (
@@ -43,7 +43,7 @@ export function Customers() {
             <tbody>
               {rows.map((c) => (
                 <tr key={c.id}>
-                  <td><Link className="who" to={`/customers/${c.id}`}>{c.name}</Link>
+                  <td><Link className="who" to={`/clinics/${c.id}`}>{c.name}</Link>
                     {c.issues.map((i) => <span key={i} className="issue" style={{ display: "block" }}>{i}</span>)}</td>
                   <td><Status {...CUSTOMER[c.status]} /></td>
                   <td><Progress {...c.setup} /></td>
@@ -55,16 +55,19 @@ export function Customers() {
             </tbody>
           </table>
         </div>
-      ) : <Empty>{all.length ? "No customers here." : "No customers yet. Make one from a won enquiry, or add one here."}</Empty>}
+      ) : <Empty>{all.length ? "No clinics here." : "No clinics yet. Add one here, or from a won enquiry."}</Empty>}
     </>
   );
 }
 
 function AddCustomer({ onClose }: { onClose: () => void }) {
   const navigate = useNavigate();
-  const [f, setF] = useState({ name: "", contactName: "", contactEmail: "", contactPhone: "" });
+  const [f, setF] = useState({ name: "", doctor: "", address: "", clinicPhone: "", clinicEmail: "",
+                               contactName: "", contactEmail: "", contactPhone: "" });
   const [add, busy] = useAction(api.addCustomer, {
-    done: "Customer added", refresh: [["customers"], ["overview"]], onDone: (r) => navigate(`/customers/${r.customerId}`) });
+    done: (r) => r.onIris ? "Clinic added and set up on Iris" : r.irisProblem ? `Clinic added. Iris: ${r.irisProblem}`
+                 : "Clinic added: add the lead doctor, then press Set up on Iris",
+    refresh: [["customers"], ["overview"]], onDone: (r) => navigate(`/clinics/${r.customerId}`) });
   const set = (k: keyof typeof f) => (e: { target: { value: string } }) => setF({ ...f, [k]: e.target.value });
   function submit(e: FormEvent) {
     e.preventDefault();
@@ -72,15 +75,21 @@ function AddCustomer({ onClose }: { onClose: () => void }) {
   }
   return (
     <form className="panel" onSubmit={submit} style={{ maxWidth: 720 }}>
-      <h2>Add a customer<span className="aside">for clinics that didn't come through the website</span></h2>
+      <h2>Add a clinic<span className="aside">it's set up on Iris straight away</span></h2>
       <div className="form-grid">
         <label className="f full">Clinic name<input required value={f.name} onChange={set("name")} /></label>
+        <label className="f">Lead doctor<input required value={f.doctor} onChange={set("doctor")} placeholder="Dr Jane Smith" /></label>
+        <label className="f">Clinic phone <span>(optional)</span><input type="tel" value={f.clinicPhone} onChange={set("clinicPhone")} /></label>
+        <label className="f full">Address<input value={f.address} onChange={set("address")} /></label>
+        <label className="f">Clinic email <span>(optional)</span><input type="email" value={f.clinicEmail} onChange={set("clinicEmail")} /></label>
         <label className="f">Contact name <span>(optional)</span><input value={f.contactName} onChange={set("contactName")} /></label>
         <label className="f">Contact email <span>(optional)</span><input type="email" value={f.contactEmail} onChange={set("contactEmail")} /></label>
         <label className="f">Contact phone <span>(optional)</span><input type="tel" value={f.contactPhone} onChange={set("contactPhone")} /></label>
       </div>
+      <p className="sub">Next, on the clinic's page: give it a routing number, import its website, connect its practice
+        system and make its logins.</p>
       <div className="row-actions">
-        <button className="btn solid" disabled={busy}>Add customer</button>
+        <button className="btn solid" disabled={busy}>{busy ? "Setting up…" : "Add the clinic"}</button>
         <button type="button" className="btn quiet" onClick={onClose}>Cancel</button>
       </div>
     </form>

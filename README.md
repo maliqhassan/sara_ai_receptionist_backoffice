@@ -6,7 +6,7 @@
 > clinic's own portal login. There is one back office login; `python tools/set_password.py` sets it.
 
 
-Where the business is run: enquiries from the website, customers (clinics), their set-up,
+Where the business is run: enquiries from the website, clinics, their set-up,
 routing numbers, and the technical work on the Iris platform. Super admin only.
 
 | Project | What it is | Who uses it |
@@ -27,11 +27,11 @@ settings, never names, numbers, messages or transcripts. That keeps patient data
 - **Overview:** enquiries waiting for a reply (red after a day), clinics that need you, clinics being set up,
   and live clinics' calls this week.
 - **Enquiries:** every website form submission. Mark contacted / demo booked / lost, add notes, and press
-  **"They're signing up: make a customer"** when they say yes.
-- **Customers:** each clinic's status (onboarding, testing, live, paused, ended) and a nine-step set-up checklist.
-  Six steps tick themselves from the platform; you tick the other three. On a customer's page:
-  - **Set up on Iris:** creates the clinic on the platform (settings file + phone extension).
-  - **It's already on Iris: link it:** for clinics that were on Iris before the back office existed.
+  **"They're signing up: add the clinic"** when they say yes.
+- **Clinics:** the only place clinics are made. **Add a clinic** with its lead doctor sets it up on Iris straight
+  away; Iris has only the clinics made here. Each clinic's status (onboarding, testing, live, paused, ended) and a
+  nine-step set-up checklist: six steps tick themselves from the platform; you tick the other three. On a clinic's page:
+  - **Set up on Iris:** for a clinic added without its doctor; creates it on the platform (settings + extension).
   - **Phone:** assign a routing number (the platform then routes it to that clinic) and choose how calls arrive.
   - **Test booking system:** reads today's diary from the clinic's booking system, as Iris would.
   - **Clinic dashboard logins:** create, reset or remove the clinic team's logins. Passwords are shown once and
@@ -98,7 +98,7 @@ The platform is copied to a temporary folder, so test clinics never touch the re
     hashed, never stored. Behind the proxy, `X-Forwarded-For` is believed only from `BACKOFFICE_TRUSTED_PROXIES`
     (default this machine), and only its last entry, so a visitor can't fake their address.
 - **The provisioning key:** it never reaches the browser. Only this server uses it.
-- **Old enquiries:** those that never became customers are deleted 24 months after the last activity, as the
+- **Old enquiries:** those that never became clinics are deleted 24 months after the last activity, as the
   website's privacy notice says.
 
 ## Where things are

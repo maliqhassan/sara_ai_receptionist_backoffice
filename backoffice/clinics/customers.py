@@ -172,21 +172,41 @@ class NewCustomer(BaseModel):
     contactName: str | None = None
     contactEmail: str | None = None
     contactPhone: str | None = None
+    doctor: str | None = None
+    address: str | None = None
+    clinicPhone: str | None = None
+    clinicEmail: str | None = None
 
 
 @router.post("/customers", dependencies=[Depends(change)], status_code=201)
 def add_customer(body: NewCustomer, user=Depends(current_user)):
-    """A customer that didn't come through the website (a referral, a phone call)."""
+    """Add a clinic. With the lead doctor's name it's set up on Iris straight away (Iris only has the clinics
+    made here). Without it, it waits until the details are in and Set up on Iris is pressed."""
     name = body.name.strip()
     if not 2 <= len(name) <= 120:
         raise HTTPException(400, "Clinic name: 2-120 characters")
     contact = clean_contact(body.contactName, body.contactEmail, body.contactPhone)
+    doctor, address = (body.doctor or "").strip()[:120] or None, (body.address or "").strip()[:300] or None
+    phone, email = (body.clinicPhone or "").strip() or None, (body.clinicEmail or "").strip() or None
+    if phone and not PHONE.fullmatch(phone):
+        raise HTTPException(400, "Clinic phone: digits, spaces and + only")
+    if email and not EMAIL.fullmatch(email):
+        raise HTTPException(400, "Clinic email doesn't look right")
     con = db.connect()
-    cur = con.execute("INSERT INTO customers (created_at, name, contact_name, contact_email, contact_phone) "
-                      "VALUES (?, ?, ?, ?, ?)", (db.now(), name, *contact))
-    db.log(con, "customer", cur.lastrowid, user, "created", "Customer added")
+    cur = con.execute("INSERT INTO customers (created_at, name, contact_name, contact_email, contact_phone, doctor, "
+                      "address, clinic_phone, clinic_email) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+                      (db.now(), name, *contact, doctor, address, phone, email))
+    cid = cur.lastrowid
+    db.log(con, "customer", cid, user, "created", "Clinic added")
     con.commit()
-    return {"customerId": cur.lastrowid}
+    out = {"customerId": cid, "onIris": False}
+    if doctor and iris_platform.configured():
+        try:
+            create_on_platform(cid, user)
+            out["onIris"] = True
+        except HTTPException as ex:
+            out["irisProblem"] = ex.detail                # the clinic is kept; Set up on Iris can be pressed again
+    return out
 
 
 def clean_contact(name, email, phone):
@@ -306,33 +326,6 @@ def create_on_platform(cid: int, user=Depends(current_user)):
     db.log(con, "customer", cid, user, "platform", f"Set up on Iris as {r['id']} (extension {r['extension']})")
     con.commit()
     return customer(cid, user)
-
-
-class Link(BaseModel):
-    clinicId: str
-
-
-@router.post("/customers/{cid}/platform/link", dependencies=[Depends(change)])
-def link_platform(cid: int, body: Link, user=Depends(current_user)):
-    """For clinics already on Iris before the back office existed (e.g. the first pilot clinic)."""
-    con = db.connect()
-    c = get(con, cid)
-    if c["platform_clinic_id"]:
-        raise HTTPException(409, "Already linked")
-    iris_platform.clinic(body.clinicId)                       # 404 from the platform if it doesn't exist
-    if con.execute("SELECT 1 FROM customers WHERE platform_clinic_id = ?", (body.clinicId,)).fetchone():
-        raise HTTPException(409, "Another customer is already linked to that clinic")
-    con.execute("UPDATE customers SET platform_clinic_id = ? WHERE id = ?", (body.clinicId, cid))
-    db.log(con, "customer", cid, user, "platform", f"Linked to Iris clinic {body.clinicId}")
-    con.commit()
-    return customer(cid, user)
-
-
-@router.get("/platform/unlinked")
-def unlinked(user=Depends(current_user)):
-    con = db.connect()
-    taken = {r[0] for r in con.execute("SELECT platform_clinic_id FROM customers WHERE platform_clinic_id IS NOT NULL")}
-    return [{"id": c["id"], "name": c.get("name")} for c in iris_platform.clinics() if c["id"] not in taken]
 
 
 class PhoneSettings(BaseModel):

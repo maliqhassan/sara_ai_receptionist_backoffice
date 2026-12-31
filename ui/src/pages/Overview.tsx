@@ -35,8 +35,8 @@ export function Overview() {
 
       <div className="cards">
         <Link to="/enquiries"><b>{openEnq}</b><span>Open enquiries</span></Link>
-        <Link to="/customers?status=onboarding"><b>{d.customers.onboarding + d.customers.testing}</b><span>Clinics setting up</span></Link>
-        <Link to="/customers?status=live"><b>{d.customers.live}</b><span>Live clinics</span></Link>
+        <Link to="/clinics?status=onboarding"><b>{d.customers.onboarding + d.customers.testing}</b><span>Clinics setting up</span></Link>
+        <Link to="/clinics?status=live"><b>{d.customers.live}</b><span>Live clinics</span></Link>
         <Link to="/numbers"><b>{d.freeNumbers}</b><span>Free routing numbers</span></Link>
       </div>
       <Pipeline counts={d.enquiries} />
@@ -65,7 +65,7 @@ export function Overview() {
               {d.attention.map((c) => (
                 <li key={c.id} className="msg">
                   <div>
-                    <div className="who"><Link to={`/customers/${c.id}`}>{c.name}</Link></div>
+                    <div className="who"><Link to={`/clinics/${c.id}`}>{c.name}</Link></div>
                     {c.issues.map((i) => <div key={i} className="issue">{i}</div>)}
                   </div>
                   <Status {...CUSTOMER[c.status]} />
@@ -120,7 +120,7 @@ export function ClinicTable({ rows, empty, live }: { rows: Customer[]; empty: st
         <tbody>
           {rows.map((c) => (
             <tr key={c.id}>
-              <td><Link className="who" to={`/customers/${c.id}`}>{c.name}</Link>
+              <td><Link className="who" to={`/clinics/${c.id}`}>{c.name}</Link>
                 {c.issues.length > 0 && <span className="issue" style={{ display: "block" }}>{c.issues[0]}</span>}</td>
               <td><Status {...CUSTOMER[c.status as CustomerStatus]} /></td>
               <td><Progress {...c.setup} /></td>

@@ -53,7 +53,7 @@ export function Numbers() {
                 <tr key={n.id}>
                   <td className="mono-num"><b>{n.display}</b>{n.notes && <span className="sub">{n.notes}</span>}</td>
                   <td><Status {...NUMBER[n.status]} /></td>
-                  <td>{n.customerId ? <Link to={`/customers/${n.customerId}`}>{n.customerName}</Link> : <span className="sub">–</span>}</td>
+                  <td>{n.customerId ? <Link to={`/clinics/${n.customerId}`}>{n.customerName}</Link> : <span className="sub">–</span>}</td>
                   <td className="hide-sm">{n.provider ?? "–"}</td>
                   <td className="hide-sm">{n.monthlyCost ?? "–"}</td>
                   <td className="hide-sm nowrap">{day(n.addedAt)}</td>

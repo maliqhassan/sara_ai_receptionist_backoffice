@@ -11,7 +11,7 @@ const MOBILE = "(max-width: 860px)";
 const STORE = "sara.backoffice.sidebar";
 
 const PAGE_NAMES: Record<string, string> = {
-  "": "Overview", enquiries: "Enquiries", customers: "Customers", numbers: "Routing numbers", costs: "Costs", settings: "Settings",
+  "": "Overview", enquiries: "Enquiries", clinics: "Clinics", numbers: "Routing numbers", costs: "Costs", settings: "Settings",
 };
 
 const initials = (name: string) =>
@@ -80,7 +80,7 @@ export function Layout({ me, setupOnly = false }: { me: string; setupOnly?: bool
           <div className="group"><span className="label">Business</span></div>
           <Item to="/" end icon={<IconToday size={18} />} label="Overview" />
           <Item to="/enquiries" icon={<IconInbox size={18} />} label="Enquiries" count={fresh} countLabel={`${fresh} new`} />
-          <Item to="/customers" icon={<IconGrid size={18} />} label="Customers" />
+          <Item to="/clinics" icon={<IconGrid size={18} />} label="Clinics" />
           <Item to="/numbers" icon={<IconPhone size={18} />} label="Routing numbers" />
           <div className="group"><span className="label">Admin</span></div>
           <Item to="/costs" icon={<IconChart size={18} />} label="Costs" />

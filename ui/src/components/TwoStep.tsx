@@ -13,7 +13,7 @@ export function TwoStep({ me }: { me: Me }) {
   const [stage, setStage] = useState<Stage>(me.twoStepNeeded ? "password" : "idle");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
-  const [setup, setSetup] = useState<{ key: string; qr: string | null } | null>(null);
+  const [setup, setSetup] = useState<{ key: string; uri: string; qr: string | null } | null>(null);
   const [codes, setCodes] = useState<string[]>([]);
   const [renew, setRenew] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,10 +77,18 @@ export function TwoStep({ me }: { me: Me }) {
             <li>On your phone, open an authenticator app (Google Authenticator or Microsoft Authenticator are free).</li>
             <li>Tap <b>+</b>, then <b>Scan a QR code</b>, and point the camera at this:</li>
           </ol>
-          {setup.qr && <div className="qr" role="img" aria-label="QR code for your authenticator app"
-                            dangerouslySetInnerHTML={{ __html: setup.qr }} />}
-          <p className="sub">Can't scan? Choose <b>Enter a setup key</b> in the app and type:<br />
-            <code className="setup-key">{setup.key}</code></p>
+          {setup.qr ? <div className="qr" role="img" aria-label="QR code for your authenticator app"
+                            dangerouslySetInnerHTML={{ __html: setup.qr }} />
+            : <p className="form-error" role="alert">The QR picture can't be drawn: this server is missing the segno
+                package. Stop it, run <code>pip install -r requirements.txt</code>, start it again and set up again.
+                Or type the key below.</p>}
+          <p className="sub">Can't scan? In the app choose <b>Enter a setup key</b>, pick <b>Time based</b>, and type
+            the key below. It has only the letters A to Z and the numbers 2 to 7 (no zero, no one), and the spaces
+            don't matter.</p>
+          <p><code className="setup-key">{setup.key}</code>{" "}
+            <button type="button" className="btn small" onClick={() => navigator.clipboard?.writeText(setup.key.replace(/ /g, ""))}>
+              Copy the key</button>{" "}
+            <a className="btn small" href={setup.uri}>Open in the authenticator app</a></p>
           <label className="f">3. The 6-digit code the app now shows
             <input inputMode="numeric" autoComplete="one-time-code" maxLength={7} value={code}
                    onChange={(e) => setCode(e.target.value)} required autoFocus /></label>
