@@ -44,8 +44,9 @@ function Protected() {
         <Route index element={<Overview />} />
         <Route path="enquiries" element={<Enquiries />} />
         <Route path="enquiries/:id" element={<EnquiryPage />} />
-        <Route path="customers" element={<Customers />} />
-        <Route path="customers/:id" element={<CustomerPage />} />
+        <Route path="clinics" element={<Customers />} />
+        <Route path="clinics/:id" element={<CustomerPage />} />
+        <Route path="customers" element={<Navigate to="/clinics" replace />} />
         <Route path="numbers" element={<Numbers />} />
         <Route path="costs" element={<Costs />} />
         <Route path="settings" element={<Settings me={me.data} />} />

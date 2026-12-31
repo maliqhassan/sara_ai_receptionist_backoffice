@@ -76,7 +76,7 @@ export function Costs() {
                   {q.data.clinics.map((c) => (
                     <tr key={c.id}>
                       <td>
-                        {c.customerId ? <Link to={`/customers/${c.customerId}`}><b>{c.customerName ?? c.name}</b></Link>
+                        {c.customerId ? <Link to={`/clinics/${c.customerId}`}><b>{c.customerName ?? c.name}</b></Link>
                                       : <b>{c.name}</b>}
                         {c.error && <span className="sub">Couldn't read this clinic's calls</span>}
                         {!c.error && c.calls > c.callsCosted &&

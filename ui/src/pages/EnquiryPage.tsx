@@ -14,8 +14,8 @@ export function EnquiryPage() {
     done: (r) => `Marked ${ENQUIRY[r.status].label.toLowerCase()}`, refresh });
   const [note, busyNote] = useAction(api.enquiryNote, { done: "Note added", refresh });
   const [convert, busyConvert] = useAction(api.convert, {
-    done: "Customer created", refresh: [...refresh, ["customers"]],
-    onDone: (r) => navigate(`/customers/${r.customerId}`) });
+    done: "Clinic added", refresh: [...refresh, ["customers"]],
+    onDone: (r) => navigate(`/clinics/${r.customerId}`) });
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <Failed error={q.error} />;
   const e = q.data;
@@ -51,7 +51,7 @@ export function EnquiryPage() {
           <section className="panel">
             <h2>Next step</h2>
             {e.customerId ? (
-              <p>This enquiry became a customer. <Link to={`/customers/${e.customerId}`}>Open the customer</Link></p>
+              <p>This enquiry became a clinic. <Link to={`/clinics/${e.customerId}`}>Open the clinic</Link></p>
             ) : (
               <>
                 <p className="sub" style={{ marginTop: 0 }}>Reply within one working day, as the website promises.</p>
@@ -65,13 +65,13 @@ export function EnquiryPage() {
                 </div>
                 {e.status !== "lost" && (
                   <div className="row-actions" style={{ borderTop: "1px solid var(--rule2)", paddingTop: 14 }}>
-                    <button className="btn solid" disabled={busyConvert} onClick={() => convert(e.id)}>They're signing up: make a customer</button>
+                    <button className="btn solid" disabled={busyConvert} onClick={() => convert(e.id)}>They're signing up: add the clinic</button>
                   </div>
                 )}
               </>
             )}
           </section>
-          <p className="sub">Enquiries that don't become customers are deleted automatically 24 months after the last
+          <p className="sub">Enquiries that don't become clinics are deleted automatically 24 months after the last
             activity, as the website's privacy notice says.</p>
         </div>
       </div>

@@ -73,7 +73,10 @@ def main():
     ap.add_argument("--port", type=int, default=8070)
     a = ap.parse_args()
     if not auth.users():
-        print("No logins yet. First run:  python tools/set_password.py yourname")
+        print("No login yet. First run:  python tools/set_password.py")
+    from backoffice.team import two_step
+    if two_step.qr_svg("otpauth://totp/check?secret=AAAA") is None:
+        print("⚠️  Two-step QR codes can't be drawn: the segno package is missing. Run: pip install -r requirements.txt")
     print(f"Iris back office: http://localhost:{a.port}")
     uvicorn.run(app, host=a.host, port=a.port)
 

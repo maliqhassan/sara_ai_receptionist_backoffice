@@ -139,14 +139,13 @@ export const api = {
 
   customers: () => request<Customer[]>("/customers"),
   customer: (id: string) => request<CustomerDetail>(`/customers/${id}`),
-  addCustomer: (body: { name: string; contactName?: string; contactEmail?: string; contactPhone?: string }) =>
-    send<{ customerId: number }>("POST", "/customers", body),
+  addCustomer: (body: { name: string; doctor?: string; address?: string; clinicPhone?: string; clinicEmail?: string;
+                         contactName?: string; contactEmail?: string; contactPhone?: string }) =>
+    send<{ customerId: number; onIris: boolean; irisProblem?: string }>("POST", "/customers", body),
   updateCustomer: (id: number, body: Record<string, string | null>) => send<CustomerDetail>("PATCH", `/customers/${id}`, body),
   customerNote: (id: number, text: string) => send("POST", `/customers/${id}/notes`, { text }),
   tick: (id: number, item: string, done: boolean) => send("POST", `/customers/${id}/checklist`, { item, done }),
   createOnSara: (id: number) => send<CustomerDetail>("POST", `/customers/${id}/platform/create`),
-  linkToSara: (id: number, clinicId: string) => send<CustomerDetail>("POST", `/customers/${id}/platform/link`, { clinicId }),
-  unlinked: () => request<{ id: string; name: string | null }[]>("/platform/unlinked"),
   phoneSettings: (id: number, body: { phoneSetup?: string | null; transferNumber?: string | null }) =>
     send<CustomerDetail>("PATCH", `/customers/${id}/platform/phone`, body),
   clinicSetup: (id: number) => request<{ profile: Record<string, unknown> }>(`/customers/${id}/platform/setup`),

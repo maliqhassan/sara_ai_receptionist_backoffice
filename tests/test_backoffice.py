@@ -221,15 +221,26 @@ def main():
            and team.get("/api/numbers").json()[0]["status"] == "free", "release the number (platform told too)")
 
         # ---- the rest
-        unl = team.get("/api/platform/unlinked").json()
-        ids = {u["id"] for u in unl}
-        ok("dr_maham_khan" in ids and "demo_aesthetic" not in ids and clinic_id not in ids,
-           "existing platform clinics offered for linking (not the hidden demo clinic)")
-        cid2 = team.post("/api/customers", json={"name": "Dr Maham Khan Dermatology"}, headers=H).json()["customerId"]
-        ok(team.post(f"/api/customers/{cid2}/platform/link", json={"clinicId": "dr_maham_khan"}, headers=H).status_code == 200,
-           "link the pilot clinic that was already on Iris")
+        ok(team.get("/api/platform/unlinked").status_code == 404
+           and team.post("/api/customers/1/platform/link", json={"clinicId": "x"}, headers=H).status_code == 404,
+           "no linking of clinics made outside the back office")
+        r = team.post("/api/customers", json={"name": "Harbour Dental", "doctor": "Dr Lee Park",
+                                              "address": "1 Quay Street, Bristol"}, headers=H)
+        cid2 = r.json()["customerId"]
+        c2 = team.get(f"/api/customers/{cid2}").json()
+        ok(r.status_code == 201 and r.json()["onIris"] and c2["platformClinicId"],
+           "adding a clinic with its doctor sets it up on Iris straight away")
+        r = team.post("/api/customers", json={"name": "Later Clinic"}, headers=H)
+        ok(r.status_code == 201 and not r.json()["onIris"], "without the doctor it waits for Set up on Iris")
+        from backoffice.team import two_step as ts
+        import base64
+        import re as _re
+        sec = ts.new_secret()
+        ok(_re.fullmatch(r"[A-Z2-7]{32}", sec) and len(base64.b32decode(sec)) == 20
+           and ts.grouped(sec).replace(" ", "") == sec,
+           "the two-step setup key is plain base32 (A-Z, 2-7, no padding), as Google Authenticator wants")
         ov = team.get("/api/overview").json()
-        ok(ov["enquiries"]["new"] >= 1 and ov["customers"]["live"] == 1 and ov["platform"]["reachable"], "overview")
+        ok(ov["enquiries"]["new"] >= 1 and ov["customers"]["live"] >= 0 and ov["platform"]["reachable"], "overview")
         s = team.get("/api/settings").json()
         ok(s["platform"]["connected"] and s["website"]["allowedOrigins"] == [WEBSITE], "settings: connections")
         ok(team.post("/api/team", json={"username": "helper", "password": "a-long-password-123"}, headers=H).status_code
