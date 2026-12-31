@@ -397,3 +397,82 @@ def remove_login(cid: int, username: str, user=Depends(current_user)):
     db.log(con, "customer", cid, user, "login", f"Staff login removed: {username}")
     con.commit()
     return {"ok": True}
+
+
+# ---------- onboarding: the clinic's setup from its website, and its practice system ----------
+class WebsiteImport(BaseModel):
+    url: str
+
+
+class SetupSave(BaseModel):
+    changes: dict
+
+
+class PracticeConnect(BaseModel):
+    system: str
+    fields: dict = {}
+    choice: dict = {}
+
+
+_imports = {}          # username -> times of recent website imports (each one fetches pages)
+
+
+@router.get("/customers/{cid}/platform/setup")
+def clinic_setup(cid: int, user=Depends(current_user)):
+    con = db.connect()
+    return iris_platform.setup(linked(get(con, cid)))
+
+
+@router.post("/customers/{cid}/platform/import-website", dependencies=[Depends(change)])
+def import_website(cid: int, body: WebsiteImport, user=Depends(current_user)):
+    """A draft from the clinic's website, shown for checking; nothing is saved until Save."""
+    import time
+    con = db.connect()
+    linked(get(con, cid))
+    now = time.time()
+    recent = [t for t in _imports.get(user, []) if now - t < 600]
+    if len(recent) >= 10:
+        raise HTTPException(429, "That's a lot of website imports: please wait a few minutes.")
+    _imports[user] = recent + [now]
+    return iris_platform.import_website(body.url.strip())
+
+
+@router.put("/customers/{cid}/platform/setup", dependencies=[Depends(change)])
+def save_clinic_setup(cid: int, body: SetupSave, user=Depends(current_user)):
+    con = db.connect()
+    c = get(con, cid)
+    r = iris_platform.save_setup(linked(c), body.changes, user)
+    db.log(con, "customer", cid, user, "platform", f"Clinic setup saved: {', '.join(sorted(body.changes))[:200]}")
+    con.commit()
+    return r
+
+
+@router.get("/practice-systems")
+def practice_systems(user=Depends(current_user)):
+    return iris_platform.practice_systems()
+
+
+@router.get("/customers/{cid}/platform/practice-system")
+def practice_system(cid: int, user=Depends(current_user)):
+    con = db.connect()
+    return iris_platform.practice_system(linked(get(con, cid)))
+
+
+@router.post("/customers/{cid}/platform/practice-system", dependencies=[Depends(change)])
+def connect_practice_system(cid: int, body: PracticeConnect, user=Depends(current_user)):
+    con = db.connect()
+    c = get(con, cid)
+    r = iris_platform.connect_practice_system(linked(c), body.system, body.fields, body.choice, user)
+    db.log(con, "customer", cid, user, "platform", f"Practice system connected: {body.system}")   # never the key
+    con.commit()
+    return r
+
+
+@router.delete("/customers/{cid}/platform/practice-system", dependencies=[Depends(change)])
+def disconnect_practice_system(cid: int, user=Depends(current_user)):
+    con = db.connect()
+    c = get(con, cid)
+    r = iris_platform.disconnect_practice_system(linked(c))
+    db.log(con, "customer", cid, user, "platform", "Practice system disconnected")
+    con.commit()
+    return r

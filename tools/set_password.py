@@ -1,29 +1,43 @@
 """
-Create a back office login, or change its password.
+Set or reset the back office's one login, the super admin (you): every clinic, onboarding, clinic logins, costs.
 
-    python tools/set_password.py yourname
+    python tools/set_password.py                  # set or reset the superadmin password
+    python tools/set_password.py --two-step-off   # ...and turn two-step off, if the codes don't work
+
+A new password clears "too many attempts" and signs out other devices. It also removes any other back office
+login (the old team logins, such as "maliq").
 """
+import argparse
 import getpass
-import re
 import sys
+import time
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
-from backoffice.team.auth import save_user   # noqa: E402
+from backoffice.team.auth import SUPER, remove_other_logins, save_user, set_fields   # noqa: E402
 
 
 def main():
-    if len(sys.argv) != 2 or not re.fullmatch(r"[a-z0-9][a-z0-9_.\-]{2,31}", sys.argv[1]):
-        sys.exit("Usage: python tools/set_password.py yourname   (3-32 lowercase letters, numbers, . _ -)")
-    pw = getpass.getpass("New password (12+ characters): ")
-    if pw != getpass.getpass("Same again: "):
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("username", nargs="?", default=SUPER, help=f"only {SUPER}")
+    ap.add_argument("--two-step-off", action="store_true", help="also turn two-step login off")
+    ap.add_argument("--password", help="(for scripts) otherwise you'll be asked")
+    a = ap.parse_args()
+    if a.username.strip().lower() != SUPER:
+        sys.exit(f"The back office has one login: {SUPER}.   python tools/set_password.py")
+    pw = a.password or getpass.getpass("New password (12+ characters): ")
+    if not a.password and pw != getpass.getpass("Same again: "):
         sys.exit("The two passwords don't match")
     try:
-        save_user(sys.argv[1], pw)
+        save_user(SUPER, pw)
     except ValueError as ex:
         sys.exit(str(ex))
-    print(f"✅ Login saved: {sys.argv[1]}")
+    if a.two_step_off:
+        set_fields(SUPER, totp=None, totp_pending=None, changed_at=time.time())
+    print(f"✅ Login saved: {SUPER}{' (two-step off: set it up again in Settings after you sign in)' if a.two_step_off else ''}")
+    for old in remove_other_logins():
+        print(f"   Removed the old login {old!r}.")
 
 
 if __name__ == "__main__":

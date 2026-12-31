@@ -42,8 +42,6 @@ def start_platform():
         shutil.copy2(PLATFORM_SRC / f, dest / f)
     port = free_port()
     env = dict(os.environ, SARA_DATA_DIR=str(TMP / "platform-data"), SARA_PROVISION_KEY=KEY)
-    subprocess.run([sys.executable, "-c", "from portal import dashboard; dashboard.save_user('admin', 'admin-password-123')"],
-                   cwd=dest, env=env, check=True, capture_output=True)     # the platform won't start without a login
     proc = subprocess.Popen([sys.executable, "-m", "portal.dashboard", "--port", str(port)], cwd=dest, env=env,
                             stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     for _ in range(60):
@@ -75,7 +73,7 @@ def main():
 
     H = {"X-Backoffice": "1"}
     try:
-        save_user("owner", "owner-password-123")
+        save_user("superadmin", "owner-password-123")
         web = TestClient(app)
         form = {"name": "Priya Shah", "clinicName": "Willow Lane Skin Clinic", "email": "priya@example.co.uk",
                 "clinicType": "Dermatology", "sites": "1", "message": "We miss calls at lunchtime", "consent": True,
@@ -100,9 +98,9 @@ def main():
         # ---- signing in
         team = TestClient(app)
         ok(team.get("/api/enquiries").status_code == 401, "enquiries need a login")
-        ok(team.post("/api/login", json={"username": "owner", "password": "owner-password-123"}).status_code == 403,
+        ok(team.post("/api/login", json={"username": "superadmin", "password": "owner-password-123"}).status_code == 403,
            "login without X-Backoffice refused")
-        r = team.post("/api/login", json={"username": "owner", "password": "owner-password-123"}, headers=H)
+        r = team.post("/api/login", json={"username": "superadmin", "password": "owner-password-123"}, headers=H)
         ok(r.status_code == 200 and "httponly" in r.headers.get("set-cookie", "").lower(), "sign in")
 
         # ---- two-step login: required before anything else
@@ -120,7 +118,7 @@ def main():
         ok(r.status_code == 200 and len(backup) == 10 and team.get("/api/enquiries").status_code == 200,
            "two-step on: ten backup codes, back office open")
         other = TestClient(app)
-        r = other.post("/api/login", json={"username": "owner", "password": "owner-password-123"}, headers=H)
+        r = other.post("/api/login", json={"username": "superadmin", "password": "owner-password-123"}, headers=H)
         ok(r.json().get("needsCode") and "set-cookie" not in r.headers and other.get("/api/me").status_code == 401,
            "password alone no longer signs in")
         ticket = r.json()["ticket"]
@@ -135,10 +133,10 @@ def main():
            "...and not twice")
         ok(TestClient(app).post("/api/login", json={"username": "nobody-here", "password": "x" * 12},
                                 headers=H).status_code == 401, "unknown username: same answer as a wrong password")
-        save_user("owner", "owner-password-456")
+        save_user("superadmin", "owner-password-456")
         ok(other.get("/api/me").status_code == 401, "a new password signs out every device")
-        save_user("owner", "owner-password-123")
-        r = team.post("/api/login", json={"username": "owner", "password": "owner-password-123"}, headers=H)
+        save_user("superadmin", "owner-password-123")
+        r = team.post("/api/login", json={"username": "superadmin", "password": "owner-password-123"}, headers=H)
         team.post("/api/login/code", json={"ticket": r.json()["ticket"], "code": backup[1]}, headers=H)
         from backoffice.team.auth import client_ip
         fake = type("R", (), {"client": type("C", (), {"host": "203.0.113.9"})(),
@@ -190,6 +188,21 @@ def main():
                                   headers={"X-Sara": "1"})
         ok(r.status_code == 201 and clinic_login.json().get("clinic") == clinic_id,
            "staff login made on the platform and it works")
+        # onboarding: clinic setup and practice system, kept on Iris
+        st = team.get(f"/api/customers/{cid}/platform/setup")
+        ok(st.status_code == 200 and "profile" in st.json(), "onboarding: read the clinic setup from Iris")
+        r = team.put(f"/api/customers/{cid}/platform/setup", json={"changes": {"parking": "Free parking at the back"}},
+                     headers=H)
+        ok(r.status_code == 200 and r.json()["profile"].get("parking") == "Free parking at the back",
+           "onboarding: save the clinic setup to Iris")
+        ok(team.post(f"/api/customers/{cid}/platform/import-website", json={"url": "not a website"}, headers=H)
+           .status_code == 400, "onboarding: a bad website address is refused")
+        ps = team.get("/api/practice-systems").json()
+        ok(any(x["key"] == "dentally" for x in ps["systems"]), "onboarding: the practice system dropdown")
+        ok(team.get(f"/api/customers/{cid}/platform/practice-system").json()["status"] == "none",
+           "onboarding: no practice system yet")
+        ok(team.post(f"/api/customers/{cid}/platform/practice-system", json={"system": "made_up"}, headers=H)
+           .status_code == 400, "onboarding: an unknown system is refused")
         r = team.post(f"/api/customers/{cid}/platform/test-booking", headers=H).json()
         ok(r["ok"], f"booking system test ({r['message']})")
         team.post(f"/api/customers/{cid}/checklist", json={"item": "agreement", "done": True}, headers=H)
@@ -219,9 +232,14 @@ def main():
         ok(ov["enquiries"]["new"] >= 1 and ov["customers"]["live"] == 1 and ov["platform"]["reachable"], "overview")
         s = team.get("/api/settings").json()
         ok(s["platform"]["connected"] and s["website"]["allowedOrigins"] == [WEBSITE], "settings: connections")
-        ok(team.post("/api/team", json={"username": "helper", "password": "short"}, headers=H).status_code == 400,
-           "team passwords need 12+ characters")
-        ok(team.delete("/api/team/owner", headers=H).status_code == 400, "can't remove your own login")
+        ok(team.post("/api/team", json={"username": "helper", "password": "a-long-password-123"}, headers=H).status_code
+           in (404, 405), "no other back office login can be added")
+        ok(s["team"] == ["superadmin"], "one back office login: superadmin")
+        try:
+            save_user("maliq", "another-password-123")
+            ok(False, "no other login can be saved")
+        except ValueError:
+            ok(True, "no other login can be saved")
         everything = str(team.get("/api/customers").json()) + str(team.get(f"/api/customers/{cid2}").json())
         ok("transcript" not in everything.lower(), "no transcripts come back from the platform")
         co = team.get("/api/costs?days=30")

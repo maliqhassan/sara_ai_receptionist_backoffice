@@ -72,6 +72,37 @@ def costs(days=30):
     return call("GET", f"/costs?days={int(days)}", timeout=30)
 
 
+def setup(clinic_id):
+    return call("GET", f"/clinics/{clinic_id}/setup")
+
+
+def save_setup(clinic_id, changes, by):
+    return call("PUT", f"/clinics/{clinic_id}/setup", {"changes": changes, "by": by})
+
+
+def import_website(url):
+    """A draft of the clinic's setup from its own website (FAQs, team, hours, prices). Nothing is saved."""
+    return call("POST", "/setup/import-website", {"url": url}, timeout=90)
+
+
+def practice_systems():
+    return call("GET", "/practice-systems")
+
+
+def practice_system(clinic_id):
+    return call("GET", f"/clinics/{clinic_id}/practice-system")
+
+
+def connect_practice_system(clinic_id, system, fields, choice, by):
+    """Iris checks the key with the clinic's system and keeps it; it never comes back here."""
+    return call("POST", f"/clinics/{clinic_id}/practice-system",
+                {"system": system, "fields": fields, "choice": choice, "by": by}, timeout=60)
+
+
+def disconnect_practice_system(clinic_id):
+    return call("DELETE", f"/clinics/{clinic_id}/practice-system")
+
+
 def test_booking(clinic_id):
     return call("POST", f"/clinics/{clinic_id}/test-booking", timeout=60)
 

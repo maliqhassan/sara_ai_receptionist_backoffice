@@ -72,6 +72,18 @@ export interface Settings {
   me: string;
 }
 
+export type WebsiteDraft = { url: string; draft: Record<string, unknown>; imported: string[]; pages: string[]; notes: string[] };
+export type PracticeField = { key: string; label: string; secret: boolean; help: string };
+export type PracticeSystems = {
+  systems: { key: string; name: string; for: string; fields: PracticeField[]; confirmEachBooking: boolean }[];
+  planned: { key: string; name: string }[]; notListed: string;
+};
+export type PracticeStatus = {
+  status: "none" | "saved" | "connected" | "choose"; system?: string; name?: string; key?: string;
+  connectedAt?: string | null; connectedBy?: string | null; inUse: string; inUseName: string; proof?: string;
+  unmatched?: string[]; choose?: Record<string, { id: string; name: string }[]>;
+};
+
 export interface CostFigures {
   calls: number; callsCosted: number; aiUsd: number; speechUsd: number; totalUsd: number; perCallUsd: number;
   aiRequests: number; inputTokens: number; outputTokens: number; cachedTokens: number;
@@ -137,6 +149,15 @@ export const api = {
   unlinked: () => request<{ id: string; name: string | null }[]>("/platform/unlinked"),
   phoneSettings: (id: number, body: { phoneSetup?: string | null; transferNumber?: string | null }) =>
     send<CustomerDetail>("PATCH", `/customers/${id}/platform/phone`, body),
+  clinicSetup: (id: number) => request<{ profile: Record<string, unknown> }>(`/customers/${id}/platform/setup`),
+  importWebsite: (id: number, url: string) => send<WebsiteDraft>("POST", `/customers/${id}/platform/import-website`, { url }),
+  saveSetup: (id: number, changes: Record<string, unknown>) =>
+    send<{ profile: Record<string, unknown> }>("PUT", `/customers/${id}/platform/setup`, { changes }),
+  practiceSystems: () => request<PracticeSystems>("/practice-systems"),
+  practiceSystem: (id: number) => request<PracticeStatus>(`/customers/${id}/platform/practice-system`),
+  connectPracticeSystem: (id: number, system: string, fields: Record<string, string>, choice: Record<string, string>) =>
+    send<PracticeStatus>("POST", `/customers/${id}/platform/practice-system`, { system, fields, choice }),
+  disconnectPracticeSystem: (id: number) => send<PracticeStatus>("DELETE", `/customers/${id}/platform/practice-system`),
   testBooking: (id: number) => send<{ ok: boolean; message: string }>("POST", `/customers/${id}/platform/test-booking`),
   addLogin: (id: number, username: string) => send<{ username: string; password: string }>("POST", `/customers/${id}/logins`, { username }),
   resetLogin: (id: number, username: string) =>
@@ -152,6 +173,4 @@ export const api = {
     send("PATCH", `/numbers/${id}`, body),
 
   settings: () => request<Settings>("/settings"),
-  addTeam: (username: string, password: string) => send("POST", "/team", { username, password }),
-  removeTeam: (username: string) => send("DELETE", `/team/${encodeURIComponent(username)}`),
 };

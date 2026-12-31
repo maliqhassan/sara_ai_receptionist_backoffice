@@ -36,7 +36,13 @@ def hash_password(password, salt=None):
     return salt, hashlib.pbkdf2_hmac("sha256", password.encode(), salt.encode(), 200_000).hex()
 
 
+# One login only: the super admin (you), who runs every clinic, onboarding, clinic logins and costs.
+SUPER = "superadmin"
+
+
 def save_user(username, password):
+    if username != SUPER:
+        raise ValueError(f"The back office has one login: {SUPER}")
     if len(password) < 12:
         raise ValueError("Passwords need at least 12 characters")
     salt, digest = hash_password(password)
@@ -46,6 +52,15 @@ def save_user(username, password):
                 "ON CONFLICT(username) DO UPDATE SET salt = excluded.salt, hash = excluded.hash, "
                 "changed_at = excluded.changed_at", (username, salt, digest, db.now(), time.time()))
     con.commit()
+
+
+def remove_other_logins():
+    """Delete every login that isn't the super admin (old team logins such as "maliq"). -> their names."""
+    con = db.connect()
+    old = [r["username"] for r in con.execute("SELECT username FROM users WHERE username != ?", (SUPER,))]
+    con.execute("DELETE FROM users WHERE username != ?", (SUPER,))
+    con.commit()
+    return old
 
 
 def users():
@@ -112,7 +127,7 @@ def read_session(token):
     data = _unsign(token or "")
     if not data:
         return None
-    row = user_row(data["u"])
+    row = user_row(data["u"]) if data["u"] == SUPER else None
     if not row or data.get("iat", 0) < (row["changed_at"] or 0):      # removed, or password changed since
         return None
     return data["u"]
@@ -182,9 +197,13 @@ class Login(BaseModel):
 def login(body: Login, request: Request, response: Response):
     name = body.username.strip().lower()
     ip = "ip:" + client_ip(request)
+    saved = user_row(name) if name == SUPER else None
+    if saved and name in _failures and (saved["changed_at"] or 0) > _failures[name][1]:
+        _failures.pop(name, None)            # a new password (tools/set_password.py) clears "too many attempts"
+        _failures.pop(ip, None)
     _locked(ip, base=20)
     _locked(name)
-    row = user_row(name) if len(name) <= 64 and len(body.password) <= 200 else None
+    row = user_row(name) if name == SUPER and len(body.password) <= 200 else None
     digest = hash_password(body.password[:200], row["salt"] if row else _DUMMY_SALT)[1]
     if not row or not hmac.compare_digest(digest, row["hash"]):
         _missed(name)
@@ -332,41 +351,7 @@ def two_step_new_backup(body: PasswordAndCode, user=Depends(current_user)):
     return {"ok": True, "backupCodes": codes}
 
 
-# ---- team logins (Settings page) ----
-class NewTeamLogin(BaseModel):
-    username: str
-    password: str
-
-
+# ---- the one login (Settings page shows it) ----
 @router.get("/team")
 def team(user=Depends(current_user)):
     return users()
-
-
-@router.post("/team", dependencies=[Depends(change)], status_code=201)
-def add_team(body: NewTeamLogin, user=Depends(current_user)):
-    name = body.username.strip().lower()
-    if not re.fullmatch(r"[a-z0-9][a-z0-9_.\-]{2,31}", name):
-        raise HTTPException(400, "Username: 3-32 lowercase letters, numbers, . _ or -")
-    if name in users():
-        raise HTTPException(409, "That username is taken")
-    if len(body.password) > 200:
-        raise HTTPException(400, "Use 200 characters or fewer")
-    try:
-        save_user(name, body.password)
-    except ValueError as ex:
-        raise HTTPException(400, str(ex))
-    db.log(db.connect(), "team", 0, user, "login", f"Team login created: {name}")
-    return {"username": name}
-
-
-@router.delete("/team/{username}", dependencies=[Depends(change)])
-def remove_team(username: str, user=Depends(current_user)):
-    if username == user:
-        raise HTTPException(400, "You can't remove your own login")
-    if username not in users():
-        raise HTTPException(404, "No such login")
-    con = db.connect()
-    con.execute("DELETE FROM users WHERE username = ?", (username,))
-    con.commit()
-    return {"ok": True}
