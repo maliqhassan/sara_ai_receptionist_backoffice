@@ -1,8 +1,8 @@
 """
-A team member lost their phone and their backup codes: turn their two-step login off, so they can sign in
-with their password and set it up again (Settings). Run on the back office server:
+Lost the phone and the backup codes: turn the superadmin's two-step login off, so you can sign in with the
+password and set it up again (Settings). Run on the back office server:
 
-    python tools/reset_two_step.py theirname
+    python tools/reset_two_step.py
 """
 import sys
 import time
@@ -14,13 +14,11 @@ from backoffice.team import auth  # noqa: E402
 
 
 def main():
-    if len(sys.argv) != 2:
-        sys.exit("Usage: python tools/reset_two_step.py username")
-    name = sys.argv[1].strip().lower()
+    name = (sys.argv[1] if len(sys.argv) > 1 else auth.SUPER).strip().lower()
     if name not in auth.users():
         sys.exit(f"No login called {name}")
     auth.set_fields(name, totp=None, totp_pending=None, changed_at=time.time())
-    print(f"✅ Two-step login is off for {name}. They sign in with their password and set it up again in Settings.")
+    print(f"✅ Two-step login is off for {name}. Sign in with the password and set it up again in Settings.")
 
 
 if __name__ == "__main__":

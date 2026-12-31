@@ -5,6 +5,7 @@ import { api, type CustomerDetail, type CustomerStatus } from "../api";
 import { Empty, Failed, History, Loading, PageTop, Secret, useAction } from "../components/bits";
 import { IconBack, IconCheck } from "../components/icons";
 import { CUSTOMER, ago, day, ukNumber } from "../format";
+import { Onboarding } from "./Onboarding";
 
 // Practice systems Iris connects to (keep in step with pms/__init__.py on the platform)
 const SYSTEM_NAMES: Record<string, string> = {
@@ -57,6 +58,7 @@ function Customer({ c }: { c: CustomerDetail }) {
         </div>
         <div>
           <Iris c={c} refresh={refresh} />
+          <Onboarding c={c} refresh={refresh} />
           <Phone c={c} refresh={refresh} />
           <Logins c={c} refresh={refresh} />
           <Details c={c} refresh={refresh} />

@@ -1,8 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
-import { useState, type FormEvent } from "react";
 import { api, type Me } from "../api";
 import { TwoStep } from "../components/TwoStep";
-import { Failed, Loading, PageTop, useAction } from "../components/bits";
+import { Failed, Loading, PageTop } from "../components/bits";
 
 export function Settings({ me }: { me: Me }) {
   if (me.twoStepNeeded) return (<><PageTop title="Set up two-step login" /><div className="detail"><div><TwoStep me={me} /></div></div></>);
@@ -11,17 +10,9 @@ export function Settings({ me }: { me: Me }) {
 
 function SettingsPage({ me }: { me: Me }) {
   const q = useQuery({ queryKey: ["settings"], queryFn: api.settings });
-  const [f, setF] = useState({ username: "", password: "" });
-  const [add, busy] = useAction(api.addTeam, { done: "Login created", refresh: [["settings"]],
-                                              onDone: () => setF({ username: "", password: "" }) });
-  const [remove] = useAction(api.removeTeam, { done: "Login removed", refresh: [["settings"]] });
   if (q.isLoading) return <Loading />;
   if (q.error || !q.data) return <Failed error={q.error} />;
   const s = q.data;
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    add(f.username.trim().toLowerCase(), f.password);
-  }
 
   return (
     <>
@@ -52,25 +43,10 @@ function SettingsPage({ me }: { me: Me }) {
         <div>
           <TwoStep me={me} />
           <section className="panel">
-            <h2>Team logins</h2>
-            <ul className="list" style={{ borderTop: 0 }}>
-              {s.team.map((u) => (
-                <li key={u} className="msg" style={{ padding: "8px 0" }}>
-                  <span>{u}{u === s.me && <span className="sub" style={{ display: "inline" }}> (you)</span>}</span>
-                  {u !== s.me && <button className="btn danger small" onClick={() => { if (confirm(`Remove ${u}?`)) remove(u); }}>Remove</button>}
-                </li>
-              ))}
-            </ul>
-            <form onSubmit={submit} style={{ marginTop: 12 }}>
-              <div className="form-grid">
-                <label className="f">Username<input required value={f.username} pattern="[a-z0-9][a-z0-9_.\-]{2,31}"
-                                                    onChange={(e) => setF({ ...f, username: e.target.value })} /></label>
-                <label className="f">Password <span>(12+ characters)</span>
-                  <input required type="password" minLength={12} autoComplete="new-password" value={f.password}
-                         onChange={(e) => setF({ ...f, password: e.target.value })} /></label>
-              </div>
-              <button className="btn" style={{ marginTop: 12 }} disabled={busy}>Add team member</button>
-            </form>
+            <h2>Your login</h2>
+            <p className="sub">The back office has one login, <b>{s.me}</b>: the super admin, who runs every clinic, its
+              onboarding, its logins and costs. Change the password on the server with
+              <code>python tools/set_password.py</code>.</p>
           </section>
         </div>
       </div>

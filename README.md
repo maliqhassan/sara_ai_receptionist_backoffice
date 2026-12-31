@@ -1,19 +1,19 @@
 # Iris back office
 
-> **Retired (31 December 2026).** This back office is no longer used. Everything it did now lives in the Iris
-> portal (repository AI_Receptionist), under one super admin login, `superadmin`: every clinic, onboarding,
-> clinic logins and Costs. Set that password with `python tools/set_password.py superadmin` in the
-> AI_Receptionist folder. This repository is kept for its history; nothing here needs to run.
+> **The super admin's place (31 December 2026).** This is where you, the one super admin (`superadmin`), run
+> everything: create and onboard clinics (website import, practice system and its key), make and reset clinic
+> logins, watch every clinic, and see Costs. The Iris repository (AI_Receptionist) runs only the agent and each
+> clinic's own portal login. There is one back office login; `python tools/set_password.py` sets it.
 
 
-Where the Larkspur team runs the business: enquiries from the website, customers (clinics), their set-up,
-routing numbers, and the technical work on the Iris platform. Team only.
+Where the business is run: enquiries from the website, customers (clinics), their set-up,
+routing numbers, and the technical work on the Iris platform. Super admin only.
 
 | Project | What it is | Who uses it |
 |---|---|---|
 | `sara_ai_receptionist_home` | public website + "Book a demo" form | anyone |
-| **this repo** | enquiries, customers, routing numbers, clinic set-up | the Larkspur team |
-| `ai_receptionist` | Iris herself + the clinic dashboard (all patient data) | clinics |
+| **this repo** | enquiries, clinics, onboarding, clinic logins, numbers, costs | the super admin (you) |
+| `ai_receptionist` | Iris herself + each clinic's own portal login (all patient data) | clinics |
 
 ```
 website form ──POST /api/public/enquiries──▶ back office ──provisioning API (secret key)──▶ Iris platform
@@ -38,8 +38,10 @@ settings, never names, numbers, messages or transcripts. That keeps patient data
     never stored here.
 - **Routing numbers:** the UK numbers you buy from your phone provider, free or assigned.
 - **Costs:** what each clinic's calls cost you over the last 7, 30 or 90 days: AI (Claude) and speech (Deepgram),
-  in total and per call, and how many questions were answered without the AI. Team only; clinics never see it.
-- **Settings:** team logins, the platform connection, and what to set on the website.
+  in total and per call, and how many questions were answered without the AI. Super admin only; clinics never see it.
+- **Onboarding** (on each clinic's page): import its setup from its website (checked, then saved to Iris), and
+  pick its practice system and paste its API key (Iris checks the key and keeps it; it never comes back here).
+- **Settings:** two-step login, the platform connection, and what to set on the website.
 
 ## Run it
 
@@ -47,7 +49,8 @@ Python 3.11+ (and Node.js 20+ only if you change the screens).
 
 ```
 pip install -r requirements.txt
-python tools/set_password.py yourname      # your login (once)
+python tools/set_password.py               # the superadmin password (also removes old logins such as maliq)
+python tools/set_password.py --two-step-off   # ...and turn two-step off if the codes don't work
 cp .env.example .env                       # fill it in, then load it into the environment
 python -m backoffice.server                # http://localhost:8070
 ```
@@ -64,7 +67,7 @@ Connecting the pieces:
 
 The first time you sign in, the back office asks you to set up **two-step login**: scan a QR code with an
 authenticator app (Google or Microsoft Authenticator) and save the ten backup codes. Every sign-in after that
-needs your password and the 6-digit code. Lost phone and backup codes: `python tools/reset_two_step.py yourname`
+needs your password and the 6-digit code. Lost phone and backup codes: `python tools/reset_two_step.py`
 on the server.
 
 Online, run it behind HTTPS (e.g. Caddy or nginx on the same machine) with `--host 0.0.0.0` only behind that
@@ -82,7 +85,7 @@ The platform is copied to a temporary folder, so test clinics never touch the re
 
 ## Security
 
-- **Team logins:** passwords are hashed (PBKDF2, 12+ characters). A signed HttpOnly, SameSite=Strict cookie
+- **The superadmin login:** passwords are hashed (PBKDF2, 12+ characters). A signed HttpOnly, SameSite=Strict cookie
   lasts 8 hours (HTTPS-only when `BACKOFFICE_COOKIE_SECURE=1`). Five wrong passwords means a wait that doubles
   each time; one address trying many usernames is slowed too. A new password signs out every device.
 - **Two-step login is required** (authenticator app + backup codes): a back office login can reset a clinic's
@@ -103,7 +106,7 @@ The platform is copied to a temporary folder, so test clinics never touch the re
 ```
 backoffice/server.py       starts the back office: security headers, serves the screens
 backoffice/overview.py     the Overview and Settings pages
-backoffice/team/           Larkspur team logins: auth.py (passwords, sessions), two_step.py (authenticator codes)
+backoffice/team/           the one superadmin login: auth.py (passwords, sessions), two_step.py (authenticator codes)
 backoffice/sales/          enquiries.py: the public "Book a demo" endpoint + working through enquiries
 backoffice/clinics/        customers.py (customers, set-up checklist, actions on the Iris platform),
                            numbers.py (UK routing numbers)
