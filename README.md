@@ -1,5 +1,11 @@
 # Iris back office
 
+> **Retired (31 December 2026).** This back office is no longer used. Everything it did now lives in the Iris
+> portal (repository AI_Receptionist), under one super admin login, `superadmin`: every clinic, onboarding,
+> clinic logins and Costs. Set that password with `python tools/set_password.py superadmin` in the
+> AI_Receptionist folder. This repository is kept for its history; nothing here needs to run.
+
+
 Where the Larkspur team runs the business: enquiries from the website, customers (clinics), their set-up,
 routing numbers, and the technical work on the Iris platform. Team only.
 
