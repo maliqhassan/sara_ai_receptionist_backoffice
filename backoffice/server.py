@@ -15,7 +15,7 @@ from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse
 
 from .team import auth
-from .clinics import customers, numbers
+from .clinics import costs, customers, numbers
 from .core import db
 from .sales import enquiries
 from . import overview
@@ -23,7 +23,7 @@ from . import overview
 UI_DIST = db.ROOT / "ui" / "dist"
 
 app = FastAPI(title="Iris back office", docs_url=None, redoc_url=None, openapi_url=None)
-for module in (auth, enquiries, customers, numbers, overview):
+for module in (auth, enquiries, customers, numbers, costs, overview):
     app.include_router(module.router)
 
 

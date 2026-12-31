@@ -6,6 +6,7 @@ import { ApiError, api } from "./api";
 import { Loading } from "./components/bits";
 import { Layout } from "./components/Layout";
 import { ToastProvider } from "./components/Toast";
+import { Costs } from "./pages/Costs";
 import { CustomerPage } from "./pages/CustomerPage";
 import { Customers } from "./pages/Customers";
 import { Enquiries } from "./pages/Enquiries";
@@ -46,6 +47,7 @@ function Protected() {
         <Route path="customers" element={<Customers />} />
         <Route path="customers/:id" element={<CustomerPage />} />
         <Route path="numbers" element={<Numbers />} />
+        <Route path="costs" element={<Costs />} />
         <Route path="settings" element={<Settings me={me.data} />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>

@@ -224,6 +224,12 @@ def main():
         ok(team.delete("/api/team/owner", headers=H).status_code == 400, "can't remove your own login")
         everything = str(team.get("/api/customers").json()) + str(team.get(f"/api/customers/{cid2}").json())
         ok("transcript" not in everything.lower(), "no transcripts come back from the platform")
+        co = team.get("/api/costs?days=30")
+        ok(co.status_code == 200 and {"clinics", "totals"} <= set(co.json())
+           and any(c.get("customerId") == cid2 for c in co.json()["clinics"]),
+           "costs: every clinic's call costs, linked to its customer (needs the platform's cost PR)")
+        ok(team.get("/api/costs?days=12").status_code == 400, "costs: only 7, 30 or 90 days")
+        ok(TestClient(app).get("/api/costs").status_code == 401, "costs need a team login")
 
         os.environ["SARA_PROVISION_KEY"] = "wrong-key-" + "y" * 24
         ok(not team.get("/api/settings").json()["platform"]["connected"], "a wrong key shows as not connected")

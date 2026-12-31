@@ -4,7 +4,7 @@ Talks to the Iris platform's provisioning API (portal/provision_api.py in the ai
     SARA_PLATFORM_URL   e.g. https://sara.yourdomain.co.uk   (the server running Iris + the clinic dashboard)
     SARA_PROVISION_KEY  the same long random secret that's set on the platform
 
-Only counts and settings come back from the platform - never patient data.
+Only counts, costs and settings come back from the platform - never patient data.
 """
 import os
 
@@ -65,6 +65,11 @@ def reset_login(clinic_id, username):
 
 def remove_login(clinic_id, username):
     return call("DELETE", f"/clinics/{clinic_id}/logins/{username}")
+
+
+def costs(days=30):
+    """What each clinic's calls cost (AI and Deepgram) over the last `days` days. Numbers only."""
+    return call("GET", f"/costs?days={int(days)}", timeout=30)
 
 
 def test_booking(clinic_id):

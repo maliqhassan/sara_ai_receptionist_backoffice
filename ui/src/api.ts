@@ -72,6 +72,15 @@ export interface Settings {
   me: string;
 }
 
+export interface CostFigures {
+  calls: number; callsCosted: number; aiUsd: number; speechUsd: number; totalUsd: number; perCallUsd: number;
+  aiRequests: number; inputTokens: number; outputTokens: number; cachedTokens: number;
+  remembered: number; written: number; speechMinutes: number; models: Record<string, number>;
+}
+export interface ClinicCosts extends CostFigures {
+  id: string; name: string; customerId: number | null; customerName: string | null; error?: string;
+}
+export interface Costs { days: number; clinics: ClinicCosts[]; totals: CostFigures; note: string }
 export interface Me { name: string; twoStep: boolean; twoStepNeeded: boolean; backupLeft?: number }
 export type LoginResult = Me | { needsCode: true; ticket: string };
 export interface TwoStepStatus { on: boolean; required: boolean; backupLeft: number; since: number | null }
@@ -108,6 +117,7 @@ export const api = {
     send<{ ok: true; backupCodes: string[] }>("POST", "/two-step/backup-codes", { password, code }),
   logout: () => send("POST", "/logout"),
   overview: () => request<Overview>("/overview"),
+  costs: (days: number) => request<Costs>(`/costs?days=${days}`),
 
   enquiries: () => request<Enquiry[]>("/enquiries"),
   enquiry: (id: string) => request<EnquiryDetail>(`/enquiries/${id}`),
