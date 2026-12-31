@@ -13,7 +13,7 @@ routing numbers, and the technical work on the Iris platform. Team only.
 website form ──POST /api/public/enquiries──▶ back office ──provisioning API (secret key)──▶ Iris platform
 ```
 
-**No patient data comes here.** The Iris platform only sends counts (calls, bookings, messages waiting) and
+**No patient data comes here.** The Iris platform only sends counts (calls, bookings, messages waiting), costs and
 settings, never names, numbers, messages or transcripts. That keeps patient data on the UK Iris server.
 
 ## What's in it
@@ -31,6 +31,8 @@ settings, never names, numbers, messages or transcripts. That keeps patient data
   - **Clinic dashboard logins:** create, reset or remove the clinic team's logins. Passwords are shown once and
     never stored here.
 - **Routing numbers:** the UK numbers you buy from your phone provider, free or assigned.
+- **Costs:** what each clinic's calls cost you over the last 7, 30 or 90 days: AI (Claude) and speech (Deepgram),
+  in total and per call, and how many questions were answered without the AI. Team only; clinics never see it.
 - **Settings:** team logins, the platform connection, and what to set on the website.
 
 ## Run it

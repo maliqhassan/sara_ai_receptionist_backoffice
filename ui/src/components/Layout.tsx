@@ -3,7 +3,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { api } from "../api";
 import {
-  IconChevronsLeft, IconGrid, IconInbox, IconLogout, IconMenu, IconPhone, IconSidebar, IconToday, IconWrench, Mark,
+  IconChart, IconChevronsLeft, IconGrid, IconInbox, IconLogout, IconMenu, IconPhone, IconSidebar, IconToday, IconWrench, Mark,
 } from "./icons";
 
 const isMac = typeof navigator !== "undefined" && /Mac|iPhone|iPad/.test(navigator.platform);
@@ -11,7 +11,7 @@ const MOBILE = "(max-width: 860px)";
 const STORE = "sara.backoffice.sidebar";
 
 const PAGE_NAMES: Record<string, string> = {
-  "": "Overview", enquiries: "Enquiries", customers: "Customers", numbers: "Routing numbers", settings: "Settings",
+  "": "Overview", enquiries: "Enquiries", customers: "Customers", numbers: "Routing numbers", costs: "Costs", settings: "Settings",
 };
 
 const initials = (name: string) =>
@@ -83,6 +83,7 @@ export function Layout({ me, setupOnly = false }: { me: string; setupOnly?: bool
           <Item to="/customers" icon={<IconGrid size={18} />} label="Customers" />
           <Item to="/numbers" icon={<IconPhone size={18} />} label="Routing numbers" />
           <div className="group"><span className="label">Admin</span></div>
+          <Item to="/costs" icon={<IconChart size={18} />} label="Costs" />
           <Item to="/settings" icon={<IconWrench size={18} />} label="Settings" />
         </nav>}
 
