@@ -103,6 +103,26 @@ def disconnect_practice_system(clinic_id):
     return call("DELETE", f"/clinics/{clinic_id}/practice-system")
 
 
+def test_agent():
+    return call("GET", "/test-agent")
+
+
+def start_test_agent(clinic_id):
+    """Iris starts her test-call agent for this clinic (one at a time, on the Iris computer)."""
+    return call("POST", f"/clinics/{clinic_id}/test-agent/start", timeout=30)
+
+
+def stop_test_agent():
+    return call("POST", "/test-agent/stop", timeout=30)
+
+
+def test_call_url(port):
+    """The browser test call: the Iris computer's address, on the agent's port."""
+    from urllib.parse import urlsplit
+    host = urlsplit(base_url()).hostname or "localhost"
+    return f"http://{host}:{int(port)}"
+
+
 def test_booking(clinic_id):
     return call("POST", f"/clinics/{clinic_id}/test-booking", timeout=60)
 
